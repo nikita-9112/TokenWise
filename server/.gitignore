@@ -1,0 +1,10 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build
+node_modules/
+dist/
+../../TokenWise_Essential_Docs
+../../TokenWise_Essential_Docs.zip
