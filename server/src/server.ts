@@ -8,6 +8,8 @@ import {
   errorHandler,
 } from "./middleware/error.middleware.js";
 
+import reportRoutes from "./routes/report.routes.js";
+
 
 
 const app = express();
@@ -16,10 +18,14 @@ const PORT = env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-app.use(notFoundHandler);
-app.use(errorHandler);
+
 
 app.use("/api/health", healthRoutes);
+app.use("/api/reports", reportRoutes);
+
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
