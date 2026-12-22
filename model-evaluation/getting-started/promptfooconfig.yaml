@@ -1,0 +1,25 @@
+
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+
+description: TokenWise - Model Evaluation Engine
+
+prompts:
+  - 'Convert the following English text to {{language}}: {{input}}'
+
+providers:
+  - file://configs/providers.yaml
+
+tests:
+  - vars:
+      language: French
+      input: Hello world
+    assert:
+      - type: contains
+        value: 'Bonjour le monde'
+
+  - vars:
+      language: Spanish
+      input: Where is the library?
+    assert:
+      - type: icontains
+        value: 'Dónde está la biblioteca'

@@ -1,0 +1,13 @@
+
+# TokenWise - Agentic and Multi-step Evaluation
+
+description: TokenWise Agentic and Multi-step Evaluation
+
+prompts:
+  - file://../prompts/agentic.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/agentic.yaml

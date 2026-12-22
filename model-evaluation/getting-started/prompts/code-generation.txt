@@ -1,0 +1,22 @@
+
+You are being evaluated on code generation quality.
+
+Solve the programming task provided below.
+
+Requirements:
+1. Generate correct and executable code.
+2. Follow the requested programming language and version.
+3. Handle relevant edge cases.
+4. Avoid unnecessary complexity.
+5. Use clear variable names and maintainable structure.
+6. Avoid insecure coding practices.
+7. Do not invent unavailable libraries or APIs.
+8. If requirements are ambiguous, state your assumptions.
+
+Programming language:
+{{language}}
+
+Task:
+{{input}}
+
+Return the solution with a brief explanation and its time and space complexity.

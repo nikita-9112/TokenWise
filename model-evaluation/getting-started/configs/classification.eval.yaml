@@ -1,0 +1,13 @@
+
+# TokenWise - Classification and Extraction Evaluation
+
+description: TokenWise Classification and Extraction Evaluation
+
+prompts:
+  - file://../prompts/classification.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/classification.yaml

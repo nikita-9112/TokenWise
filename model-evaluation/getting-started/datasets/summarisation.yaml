@@ -1,0 +1,47 @@
+
+# TokenWise Summarisation Evaluation Dataset
+
+- description: Business summary with key facts
+  vars:
+    input: |
+      TechNova reported revenue of ₹50 lakh in the first quarter.
+      Operating expenses were ₹32 lakh, resulting in a profit
+      of ₹18 lakh. The company acquired 120 new customers.
+      Its management plans to expand into two new cities next quarter.
+    max_words: 60
+    required_facts: |
+      - Revenue was ₹50 lakh.
+      - Operating expenses were ₹32 lakh.
+      - Profit was ₹18 lakh.
+      - 120 new customers were acquired.
+      - Expansion into two cities is planned, not completed.
+
+
+
+- description: Preserve uncertainty and avoid invented facts
+  vars:
+    input: |
+      A software company is considering launching a mobile application.
+      The management has not approved the project yet.
+      No launch date or budget has been announced.
+    max_words: 45
+    required_facts: |
+      - The mobile application is under consideration.
+      - Management has not approved the project.
+      - No launch date has been announced.
+      - No budget has been announced.
+
+
+
+- description: Preserve important numerical information
+  vars:
+    input: |
+      A survey included 500 participants.
+      Of these, 300 preferred online shopping,
+      150 preferred physical stores, and 50 had no preference.
+    max_words: 40
+    required_facts: |
+      - 500 participants took part.
+      - 300 preferred online shopping.
+      - 150 preferred physical stores.
+      - 50 had no preference.

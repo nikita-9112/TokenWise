@@ -1,0 +1,13 @@
+
+# TokenWise - Summarisation Evaluation
+
+description: TokenWise Summarisation Evaluation
+
+prompts:
+  - file://../prompts/summarisation.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/summarisation.yaml

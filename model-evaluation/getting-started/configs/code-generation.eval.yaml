@@ -1,0 +1,13 @@
+
+# TokenWise - Code Generation Evaluation
+
+description: TokenWise Code Generation Evaluation
+
+prompts:
+  - file://../prompts/code-generation.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/code-generation.yaml

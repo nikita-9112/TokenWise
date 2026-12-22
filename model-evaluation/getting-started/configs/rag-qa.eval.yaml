@@ -1,0 +1,13 @@
+
+# TokenWise - RAG Question-Answering Evaluation
+
+description: TokenWise RAG Question-Answering Evaluation
+
+prompts:
+  - file://../prompts/rag-qa.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/rag-qa.yaml

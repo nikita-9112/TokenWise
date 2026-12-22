@@ -1,0 +1,13 @@
+
+# TokenWise - Chat Evaluation Configuration
+
+description: TokenWise Chat Model Evaluation
+
+prompts:
+  - file://../prompts/chat.txt
+
+providers:
+  - file://providers.yaml
+
+tests:
+  - file://../datasets/chat.yaml

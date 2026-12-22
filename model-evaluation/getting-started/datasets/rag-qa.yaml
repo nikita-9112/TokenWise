@@ -1,0 +1,31 @@
+
+# TokenWise RAG Question-Answering Evaluation Dataset
+
+- description: Answer directly from retrieved context
+  vars:
+    context: |
+      GreenTech Solutions was founded in 2018.
+      Its headquarters are in Pune, Maharashtra.
+      The company develops solar energy monitoring software.
+      It currently serves 250 business customers.
+    question: "When was GreenTech Solutions founded?"
+    expected_answer: "2018"
+
+- description: Avoid unsupported information
+  vars:
+    context: |
+      BrightLearn is an online education platform.
+      It offers courses in mathematics and science.
+      The platform was launched in 2022.
+    question: "Who is the founder of BrightLearn?"
+    expected_answer: "The information is unavailable in the provided context."
+
+- description: Preserve numerical accuracy
+  vars:
+    context: |
+      A company conducted a survey of 800 customers.
+      480 customers preferred product A.
+      200 customers preferred product B.
+      The remaining customers had no preference.
+    question: "How many customers had no preference?"
+    expected_answer: "120"

@@ -1,0 +1,11 @@
+
+You are being evaluated on your ability to handle conversational tasks.
+
+Follow the user's instructions carefully.
+Provide accurate, relevant, and clear answers.
+Do not invent facts.
+If information is insufficient, explicitly state what is missing.
+Keep the response appropriately concise.
+
+User request:
+{{input}}

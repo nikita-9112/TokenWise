@@ -1,0 +1,36 @@
+
+# TokenWise Code Generation Evaluation Dataset
+
+- description: Basic mathematical function
+  vars:
+    language: Python
+    input: |
+      Write a function named calculate_sum that accepts
+      two integers and returns their sum.
+      Include a test for positive and negative integers.
+    expected_behavior: |
+      The function should return the correct sum for
+      positive, negative, and zero values.
+
+- description: Edge case handling
+  vars:
+    language: Python
+    input: |
+      Write a function named find_max that accepts a list
+      of integers and returns the largest value.
+      Handle an empty list safely.
+    expected_behavior: |
+      The function should return the maximum integer
+      for non-empty lists and handle empty lists
+      without crashing.
+
+- description: Input validation
+  vars:
+    language: Python
+    input: |
+      Write a function named divide that accepts two numbers
+      and returns their quotient.
+      Handle division by zero appropriately.
+    expected_behavior: |
+      The function should calculate division correctly
+      and handle a zero denominator safely.

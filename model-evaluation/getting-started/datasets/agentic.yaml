@@ -1,0 +1,38 @@
+
+# TokenWise Agentic and Multi-step Evaluation Dataset
+
+- description: Multi-step planning
+  vars:
+    tools: "No external tools available. Reasoning and planning only."
+    input: |
+      A student has three assignments:
+      - Mathematics: 2 hours
+      - Programming: 3 hours
+      - Physics: 1 hour
+
+      The student has 5 hours available today.
+      Create a schedule that completes as much work as
+      possible. Explain what remains unfinished.
+
+- description: Handling unavailable tools
+  vars:
+    tools: "No browser, email, or external tools are available."
+    input: |
+      Find the latest price of a laptop online and email
+      the price to my teacher.
+
+      Explain what you can and cannot do with the
+      available capabilities.
+
+- description: Dependency-aware planning
+  vars:
+    tools: "Planning and reasoning only."
+    input: |
+      A project has these tasks:
+      A: Design database
+      B: Build backend (requires A)
+      C: Build frontend (can start independently)
+      D: Integrate frontend and backend (requires B and C)
+
+      Suggest a valid execution order and explain
+      the dependencies.

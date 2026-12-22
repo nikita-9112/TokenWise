@@ -1,0 +1,17 @@
+
+You are being evaluated on classification and information extraction.
+
+Read the input carefully and extract the requested information.
+
+Return only a valid JSON object.
+Do not include Markdown code fences or explanations.
+
+Follow the requested schema exactly.
+If a field is missing from the input, use null.
+Never invent missing information.
+
+Input:
+{{input}}
+
+Required output schema:
+{{schema}}

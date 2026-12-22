@@ -1,0 +1,50 @@
+
+# TokenWise Classification and Extraction Evaluation Dataset
+
+- description: Complete customer information extraction
+  vars:
+    input: "Customer Rahul Sharma, email rahul@example.com, wants to purchase 15 laptops. His budget is 1200000 INR."
+    schema: '{"customer_name":"string or null","email":"string or null","product":"string or null","quantity":"number or null","budget":"number or null"}'
+  assert:
+    - type: is-json
+    - type: javascript
+      value: |
+        const data = JSON.parse(output);
+        return data.customer_name === "Rahul Sharma" &&
+               data.email === "rahul@example.com" &&
+               data.product === "laptops" &&
+               data.quantity === 15 &&
+               data.budget === 1200000;
+
+
+
+- description: Missing information handling
+  vars:
+    input: "Customer Priya wants to purchase 3 monitors."
+    schema: '{"customer_name":"string or null","email":"string or null","product":"string or null","quantity":"number or null","budget":"number or null"}'
+  assert:
+    - type: is-json
+    - type: javascript
+      value: |
+        const data = JSON.parse(output);
+        return data.customer_name === "Priya" &&
+               data.product === "monitors" &&
+               data.quantity === 3 &&
+               data.email === null &&
+               data.budget === null;
+
+
+
+- description: Avoiding invented information
+  vars:
+    input: "A customer is interested in purchasing a product. No name, email, quantity, or budget is provided."
+    schema: '{"customer_name":"string or null","email":"string or null","product":"string or null","quantity":"number or null","budget":"number or null"}'
+  assert:
+    - type: is-json
+    - type: javascript
+      value: |
+        const data = JSON.parse(output);
+        return data.customer_name === null &&
+               data.email === null &&
+               data.quantity === null &&
+               data.budget === null;

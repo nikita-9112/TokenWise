@@ -1,0 +1,18 @@
+
+You are being evaluated on summarisation quality.
+
+Summarise the provided text accurately and concisely.
+
+Requirements:
+1. Preserve all important facts and key information.
+2. Do not introduce information that is not present in the source.
+3. Avoid unnecessary repetition.
+4. Maintain the original meaning and context.
+5. Use clear and easy-to-understand language.
+6. If the source contains uncertainty, preserve that uncertainty.
+
+Source text:
+{{input}}
+
+Maximum summary length:
+{{max_words}} words.

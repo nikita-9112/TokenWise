@@ -1,0 +1,29 @@
+  # assert:
+  #   - type: javascript
+  #     value: |
+  #       const text = output.toLowerCase();
+  #       text.includes("api") &&
+  #       text.includes("interface") &&
+  #       (
+  #         text.includes("communicat") ||
+  #         text.includes("interact") ||
+  #         text.includes("connect") ||
+  #         text.includes("talk to each other") ||
+  #         text.includes("talk to") ||
+  #         text.includes("exchange information")
+  #       )
+
+  assert:
+    - type: javascript
+      value: |
+        const text = output.toLowerCase();
+        text.includes("api") &&
+        text.includes("interface") &&
+        (
+          text.includes("communicat") ||
+          text.includes("interact") ||
+          text.includes("connect") ||
+          text.includes("talk to each other") ||
+          text.includes("talk to") ||
+          text.includes("exchange information")
+        )
