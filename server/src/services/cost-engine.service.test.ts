@@ -6,6 +6,7 @@ import {
   calculateBaselineCost,
   calculatePromptCachingSavings,
   calculateBatchPricingSavings,
+  calculateCommittedCapacitySavings
 } from "./cost-engine.service.js";
 import type {
   WorkloadInput,
@@ -411,5 +412,77 @@ describe("Cost Engine - Batch Pricing", () => {
     expect(() =>
       calculateBatchPricingSavings(invalidWorkload, batchPricing)
     ).toThrow("Invalid input for batch pricing calculation");
+  });
+});
+
+// Committed capacity test cases
+
+describe("Cost Engine - Committed Capacity", () => {
+  it("calculates committed-capacity savings correctly", () => {
+    const baselineCost = new Decimal("1000");
+
+    const assumptions: OptimizationAssumptions = {
+      cacheHitRate: 0,
+      routingShare: 0,
+      committedCapacityEligibleShare: 60,
+      committedCapacityDiscount: 20,
+    };
+
+    const result = calculateCommittedCapacitySavings(
+      baselineCost,
+      assumptions
+    );
+
+    // $1,000 × 60% eligible spend × 20% discount = $120.
+    expect(result.toFixed(2)).toBe("120.00");
+  });
+
+  it("returns zero savings when eligible share is zero", () => {
+    const result = calculateCommittedCapacitySavings(
+      new Decimal("1000"),
+      {
+        ...cachingAssumptions,
+        committedCapacityEligibleShare: 0,
+        committedCapacityDiscount: 20,
+      }
+    );
+  
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("applies the discount to the full spend when eligible share is 100%", () => {
+    const result = calculateCommittedCapacitySavings(
+      new Decimal("1000"),
+      {
+        ...cachingAssumptions,
+        committedCapacityEligibleShare: 100,
+        committedCapacityDiscount: 20,
+      }
+    );
+  
+    expect(result.toFixed(2)).toBe("200.00");
+  });
+
+  it("rejects invalid committed-capacity assumptions", () => {
+    const invalidAssumptions: OptimizationAssumptions = {
+      ...cachingAssumptions,
+      committedCapacityDiscount: 150,
+    };
+  
+    expect(() =>
+      calculateCommittedCapacitySavings(
+        new Decimal("1000"),
+        invalidAssumptions
+      )
+    ).toThrow("Invalid assumptions for committed capacity calculation");
+  });
+
+  it("rejects negative baseline costs", () => {
+    expect(() =>
+      calculateCommittedCapacitySavings(
+        new Decimal("-1000"),
+        cachingAssumptions
+      )
+    ).toThrow("Invalid baseline cost for committed capacity calculation");
   });
 });

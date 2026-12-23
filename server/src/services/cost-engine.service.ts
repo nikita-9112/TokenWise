@@ -265,3 +265,34 @@ export function calculateBatchPricingSavings(
 
   return inputSavings.plus(outputSavings);
 }
+
+export function calculateCommittedCapacitySavings(
+  baselineCost: DecimalValue,
+  assumptions: OptimizationAssumptions
+): DecimalValue {
+  const assumptionsValidation =
+    optimizationAssumptionsSchema.safeParse(assumptions);
+
+  if (!assumptionsValidation.success) {
+    throw new Error("Invalid assumptions for committed capacity calculation");
+  }
+
+  if (!Decimal.isDecimal(baselineCost) ||
+      !baselineCost.isFinite() ||
+      baselineCost.isNegative()) {
+    throw new Error("Invalid baseline cost for committed capacity calculation");
+  }
+
+  const validatedAssumptions = assumptionsValidation.data;
+
+  // Only the explicitly eligible share receives the discount.
+  const eligibleSpend = baselineCost
+    .times(validatedAssumptions.committedCapacityEligibleShare)
+    .dividedBy(100);
+
+  const savings = eligibleSpend
+    .times(validatedAssumptions.committedCapacityDiscount)
+    .dividedBy(100);
+
+  return savings;
+}
