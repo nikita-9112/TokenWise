@@ -5,7 +5,7 @@ This file is a factual daily record. Update it at the end of each day. Do not ba
 Use the exact assignment format for all six days.
 
 ## Day 1 — 2026-12-21
-**Hours worked:** [Enter actual hours]  
+**Hours worked:** 5 hrs
 **Shipped today:**
 - Prepared the initial product planning and baseline documentation.
 - Created the React + TypeScript + Vite frontend scaffold.
@@ -29,7 +29,7 @@ Use the exact assignment format for all six days.
 - Begin model catalogue and pricing preparation.
 
 ## Day 2 — 2026-12-22
-**Hours worked:** [Enter actual hours]  
+**Hours worked:** 13 hrs  
 **Shipped today:**
 - Created and applied the initial PostgreSQL database migration with six tables: reports, workload_lines, model_catalogue, model_prices, quality_tiers, and leads.
 - Verified database relationships, foreign keys, indexes, and workload validation constraints.
