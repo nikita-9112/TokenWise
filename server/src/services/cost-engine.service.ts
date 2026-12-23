@@ -6,6 +6,8 @@ import type {
   CostBreakdown,
   OptimizationAssumptions,
   DecimalValue,
+  CostEngineResult,
+  OptimizationContribution
 } from "../types/cost-engine.types.js";
 
 import {
@@ -302,4 +304,97 @@ export function calculateCommittedCapacitySavings(
     .dividedBy(100);
 
   return savings;
+}
+
+export function calculateCostEngineResult(
+  workload: WorkloadInput,
+  pricing: ModelPricing,
+  assumptions: OptimizationAssumptions
+): CostEngineResult {
+
+  const assumptionsValidation =
+  optimizationAssumptionsSchema.safeParse(assumptions);
+
+if (!assumptionsValidation.success) {
+  throw new Error("Invalid optimization assumptions");
+}
+
+const validatedAssumptions = assumptionsValidation.data;
+  // 1. Calculate original monthly cost.
+  const baseline = calculateBaselineCost(workload, pricing);
+
+  // 2. Calculate prompt caching savings.
+  const cachingSavings = calculatePromptCachingSavings(
+    workload,
+    pricing,
+    validatedAssumptions 
+
+  );
+
+  // 3. Calculate batch pricing savings.
+  const batchSavings = calculateBatchPricingSavings(workload, pricing);
+
+  // 4. Calculate the remaining cost after token-level optimizations.
+  const remainingAfterTokenOptimizations = Decimal.max(
+    new Decimal(0),
+    baseline.totalCost.minus(cachingSavings).minus(batchSavings)
+  );
+
+  // 5. Apply committed-capacity savings to the remaining spend.
+  const committedCapacitySavings = calculateCommittedCapacitySavings(
+    remainingAfterTokenOptimizations,
+    assumptions
+  );
+
+  // 6. Calculate final optimized cost.
+  const optimizedCost = Decimal.max(
+    new Decimal(0),
+    remainingAfterTokenOptimizations.minus(committedCapacitySavings)
+  );
+
+  // 7. Calculate total monthly and annual savings.
+  const monthlySavings = baseline.totalCost.minus(optimizedCost);
+  const annualizedSavings = monthlySavings.times(12);
+
+  // 8. Record only optimizations that produce actual savings.
+  const contributions: OptimizationContribution[] = [];
+
+  if (cachingSavings.greaterThan(0)) {
+    contributions.push({
+      lever: "prompt_caching",
+      savings: cachingSavings,
+      explanation: "Savings from caching repeated prompt prefixes.",
+    });
+  }
+
+  if (batchSavings.greaterThan(0)) {
+    contributions.push({
+      lever: "batch_pricing",
+      savings: batchSavings,
+      explanation: "Savings from eligible batch-processed requests.",
+    });
+  }
+
+  if (committedCapacitySavings.greaterThan(0)) {
+    contributions.push({
+      lever: "committed_capacity",
+      savings: committedCapacitySavings,
+      explanation: "Assumed discount on eligible remaining spend.",
+    });
+  }
+
+  return {
+    baseline,
+    optimizedCost,
+    monthlySavings,
+    annualizedSavings,
+    contributions,
+    assumptions: [
+      `Cache hit rate: ${assumptions.cacheHitRate}%`,
+      `Batch-eligible traffic: ${workload.batchEligibleShare}%`,
+      `Committed-capacity eligible spend: ${assumptions.committedCapacityEligibleShare}%`,
+      `Committed-capacity discount: ${assumptions.committedCapacityDiscount}%`,
+      "Model downgrade and routing savings are not included in this calculation.",
+    ],
+  };
 }

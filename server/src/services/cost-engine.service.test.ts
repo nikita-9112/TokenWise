@@ -6,7 +6,8 @@ import {
   calculateBaselineCost,
   calculatePromptCachingSavings,
   calculateBatchPricingSavings,
-  calculateCommittedCapacitySavings
+  calculateCommittedCapacitySavings,
+  calculateCostEngineResult
 } from "./cost-engine.service.js";
 import type {
   WorkloadInput,
@@ -514,5 +515,112 @@ describe("Cost Engine - Committed Capacity", () => {
   
     // $700 × 60% × 20% = $84.
     expect(result.toFixed(2)).toBe("84.00");
+  });
+});
+
+describe("Cost Engine - Combined Calculation", () => {
+  it("calculates combined savings without double-counting", () => {
+    const testWorkload: WorkloadInput = {
+      ...workload,
+      averageInputTokens: 1000,
+      averageOutputTokens: 300,
+      repeatedPrefixShare: 20,
+      batchEligibleShare: 50,
+    };
+
+    const testPricing: ModelPricing = {
+      ...pricing,
+      inputPricePerMillion: new Decimal("1"),
+      outputPricePerMillion: new Decimal("2"),
+      cachedInputPricePerMillion: new Decimal("0.25"),
+      batchInputPricePerMillion: new Decimal("0.5"),
+      batchOutputPricePerMillion: new Decimal("1"),
+    };
+
+    const assumptions: OptimizationAssumptions = {
+      ...cachingAssumptions,
+      cacheHitRate: 50,
+      committedCapacityEligibleShare: 60,
+      committedCapacityDiscount: 20,
+    };
+
+    const result = calculateCostEngineResult(
+      testWorkload,
+      testPricing,
+      assumptions
+    );
+
+    expect(result.baseline.totalCost.toFixed(2)).toBe("16.00");
+    expect(result.optimizedCost.toFixed(2)).toBe("10.23");
+    expect(result.monthlySavings.toFixed(2)).toBe("5.77");
+    expect(result.annualizedSavings.toFixed(2)).toBe("69.24");
+
+    const totalContribution = result.contributions.reduce(
+      (total, contribution) => total.plus(contribution.savings),
+      new Decimal(0)
+    );
+
+    expect(totalContribution.toFixed(2)).toBe("5.77");
+  });
+
+  it("calculates baseline cost when caching and batch prices are unavailable", () => {
+    const testPricing: ModelPricing = {
+      ...pricing,
+      cachedInputPricePerMillion: undefined,
+      batchInputPricePerMillion: undefined,
+      batchOutputPricePerMillion: undefined,
+    };
+  
+    const assumptions: OptimizationAssumptions = {
+      ...cachingAssumptions,
+      cacheHitRate: 50,
+      committedCapacityEligibleShare: 0,
+    };
+  
+    const result = calculateCostEngineResult(
+      workload,
+      testPricing,
+      assumptions
+    );
+  
+    expect(result.optimizedCost.toFixed(2)).toBe("13.30");
+    expect(result.monthlySavings.toFixed(2)).toBe("0.00");
+    expect(result.contributions).toHaveLength(0);
+  });
+
+  it("returns zero savings when all optimization levers are disabled", () => {
+    const assumptions: OptimizationAssumptions = {
+      cacheHitRate: 0,
+      routingShare: 0,
+      committedCapacityEligibleShare: 0,
+      committedCapacityDiscount: 20,
+    };
+  
+    const result = calculateCostEngineResult(
+      workload,
+      pricing,
+      assumptions
+    );
+  
+    expect(result.optimizedCost.toFixed(2)).toBe("13.30");
+    expect(result.monthlySavings.toFixed(2)).toBe("0.00");
+    expect(result.annualizedSavings.toFixed(2)).toBe("0.00");
+    expect(result.contributions).toHaveLength(0);
+  });
+
+
+  it("rejects invalid optimization assumptions", () => {
+    const invalidAssumptions = {
+      ...cachingAssumptions,
+      cacheHitRate: 150,
+    };
+  
+    expect(() =>
+      calculateCostEngineResult(
+        workload,
+        pricing,
+        invalidAssumptions
+      )
+    ).toThrow("Invalid optimization assumptions");
   });
 });
