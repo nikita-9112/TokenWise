@@ -9,6 +9,7 @@ import {
 } from "./middleware/error.middleware.js";
 
 import reportRoutes from "./routes/report.routes.js";
+import modelRoutes from "./routes/model.routes.js";
 
 
 
@@ -22,6 +23,7 @@ app.use(express.json());
 
 app.use("/api/health", healthRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/models", modelRoutes);
 
 
 app.use(notFoundHandler);
