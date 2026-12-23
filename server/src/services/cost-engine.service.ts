@@ -8,7 +8,9 @@ import type {
   DecimalValue,
   CostEngineResult,
   OptimizationContribution,
-  DatabaseCostEstimationResult
+  DatabaseCostEstimationResult,
+  QualityRequirement,
+  ModelRecommendation,
 } from "../types/cost-engine.types.js";
 
 import {
@@ -18,8 +20,8 @@ import {
 } from "../utils/cost-engine.schema.js";
 
 import { getSuitableModels } from "./model-suitability.service.js";
+import type { ModelSuitabilityCandidate } from "./model-suitability.service.js";
 import { getModelPricing } from "./model-pricing.service.js";
-import type { ModelRecommendation } from "../types/cost-engine.types.js";
 
 const MILLION = new Decimal(1_000_000);
 
@@ -71,7 +73,38 @@ export function calculateBaselineCost(
   };
 }
 
+type RecommendableModelSuitabilityCandidate =
+  ModelSuitabilityCandidate & {
+    provisionalQualityFit:
+      | "frontier_candidate"
+      | "balanced_candidate"
+      | "cost_efficient_candidate";
+  };
 
+function isQualityFitEligible(
+  qualityRequirement: QualityRequirement,
+  candidate: ModelSuitabilityCandidate
+): candidate is RecommendableModelSuitabilityCandidate {
+  switch (qualityRequirement) {
+    case "must_stay_frontier":
+      return candidate.provisionalQualityFit === "frontier_candidate";
+
+    case "good_enough":
+      return (
+        candidate.provisionalQualityFit === "frontier_candidate" ||
+        candidate.provisionalQualityFit === "balanced_candidate"
+      );
+
+    case "cheapest_that_works":
+      return (
+        candidate.provisionalQualityFit === "frontier_candidate" ||
+        candidate.provisionalQualityFit === "balanced_candidate" ||
+        candidate.provisionalQualityFit === "cost_efficient_candidate"
+      );
+  }
+
+  return false;
+}
 
 export async function recommendModels(
   workload: WorkloadInput,
@@ -89,7 +122,14 @@ export async function recommendModels(
 
   // Do not include the currently selected model as an alternative.
   const alternatives = candidates.filter(
-    (candidate) => candidate.modelId !== currentModelId
+    (
+      candidate
+    ): candidate is RecommendableModelSuitabilityCandidate => {
+      return (
+        candidate.modelId !== currentModelId &&
+        isQualityFitEligible(workload.qualityRequirement, candidate)
+      );
+    }
   );
 
   if (alternatives.length === 0) {
@@ -128,6 +168,7 @@ export async function recommendModels(
       outputCost: cost.outputCost,
 
       suitabilityStatus: "provisional",
+      provisionalQualityFit: candidate.provisionalQualityFit,
       evidenceType: candidate.evidenceType,
       rationale: candidate.rationale,
       evidenceUrl: candidate.evidenceUrl,

@@ -43,12 +43,11 @@ export interface ModelSuitability {
   modelId: string;
   taskType: TaskType;
 
-  // Documentation-backed recommendations are provisional.
-  qualityTier:
-    | "must_stay_frontier"
-    | "good_enough"
-    | "cheapest_that_works"
-    | "provisional";
+  provisionalQualityFit:
+    | "frontier_candidate"
+    | "balanced_candidate"
+    | "cost_efficient_candidate"
+    | "insufficient_evidence";
 
   evidenceType:
     | "official_documentation"
@@ -98,6 +97,12 @@ export interface ModelRecommendation {
   outputCost: DecimalValue;
 
   suitabilityStatus: "provisional";
+
+  provisionalQualityFit:
+  | "frontier_candidate"
+  | "balanced_candidate"
+  | "cost_efficient_candidate";
+  
   evidenceType:
     | "official_documentation"
     | "public_benchmark"

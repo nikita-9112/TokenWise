@@ -404,3 +404,26 @@ TokenWise must not recommend a model merely because it is cheaper, more expensiv
 **Quality determines suitability. Price determines cost efficiency among suitable models.**
 
 The matrix identifies promising candidates. Actual workload suitability must ultimately be established through explicit acceptance criteria and experimental validation.
+
+<!-- ___________________________________________________________________________ _______________________________________--___________________________________________ ______________ -->
+
+chat
+
+Provider	Model	Provisional quality fit	Evidence confidence
+OpenAI	GPT-6.2 Sol	balanced_candidate	Medium
+Anthropic	Claude Sonnet 5.6	balanced_candidate	High
+Google	Gemini Helium	cost_efficient_candidate	Medium
+Mistral	Mistral 5 Flash	balanced_candidate	Medium
+DeepSeek	DeepSeek V4.1 Flash	cost_efficient_candidate	Medium
+Together AI	GLM-5.3 Flash	cost_efficient_candidate	Medium
+
+
+Classification & Extraction
+
+Provider	Model	Proposed quality fit
+OpenAI	GPT-6 Luna	cost_efficient_candidate
+Anthropic	Claude Haiku 5.5	cost_efficient_candidate
+Google	Gemini Helium	cost_efficient_candidate
+Mistral	Mistral 5 Nano	cost_efficient_candidate
+DeepSeek	DeepSeek V4.1 Flash	cost_efficient_candidate
+Together AI	GLM-5.3 Flash	cost_efficient_candidate

@@ -134,6 +134,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Model A",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Documented chat capabilities.",
         evidenceUrl: "https://example.com/a",
@@ -145,6 +146,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Model B",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Documented chat capabilities.",
         evidenceUrl: "https://example.com/b",
@@ -156,6 +158,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Model C",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Documented chat capabilities.",
         evidenceUrl: "https://example.com/c",
@@ -167,6 +170,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Model D",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Documented chat capabilities.",
         evidenceUrl: "https://example.com/d",
@@ -226,6 +230,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Current Model",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Current selection.",
         evidenceUrl: "https://example.com/current",
@@ -250,6 +255,7 @@ describe("Cost Engine - Model Recommendations", () => {
         displayName: "Model A",
         taskType: "chat",
         suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
         evidenceType: "official_documentation",
         rationale: "Documented chat capabilities.",
         evidenceUrl: "https://example.com/a",
@@ -277,6 +283,233 @@ describe("Cost Engine - Model Recommendations", () => {
     expect(result[0].isExperimentallyValidated).toBe(false);
     expect(result[0].evidenceUrl).toBe("https://example.com/a");
   });
+
+  it("recommends only frontier candidates when quality requirement is must_stay_frontier", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "frontier-model",
+        providerId: "openai",
+        displayName: "Frontier Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "frontier_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Frontier capability candidate.",
+        evidenceUrl: "https://example.com/frontier",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "balanced-model",
+        providerId: "anthropic",
+        displayName: "Balanced Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Balanced capability candidate.",
+        evidenceUrl: "https://example.com/balanced",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "cost-model",
+        providerId: "google",
+        displayName: "Cost Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "cost_efficient_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Cost-efficient candidate.",
+        evidenceUrl: "https://example.com/cost",
+        isExperimentallyValidated: false,
+      },
+    ];
+  
+    const pricingRecords: ModelPricing[] = [
+      {
+        modelId: "frontier-model",
+        providerId: "openai",
+        displayName: "Frontier Model",
+        inputPricePerMillion: new Decimal("3"),
+        outputPricePerMillion: new Decimal("1"),
+      },
+      {
+        modelId: "balanced-model",
+        providerId: "anthropic",
+        displayName: "Balanced Model",
+        inputPricePerMillion: new Decimal("1"),
+        outputPricePerMillion: new Decimal("1"),
+      },
+      {
+        modelId: "cost-model",
+        providerId: "google",
+        displayName: "Cost Model",
+        inputPricePerMillion: new Decimal("0.5"),
+        outputPricePerMillion: new Decimal("0.5"),
+      },
+    ];
+  
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
+  
+    const result = await recommendModels(
+      {
+        ...workload,
+        qualityRequirement: "must_stay_frontier",
+      },
+      "current-model"
+    );
+  
+    expect(result).toHaveLength(1);
+    expect(result[0].modelId).toBe("frontier-model");
+    expect(result[0].provisionalQualityFit).toBe("frontier_candidate");
+  });
+
+  it("allows frontier and balanced candidates for good_enough quality requirement", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "frontier-model",
+        providerId: "openai",
+        displayName: "Frontier Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "frontier_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Frontier candidate.",
+        evidenceUrl: "https://example.com/frontier",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "balanced-model",
+        providerId: "anthropic",
+        displayName: "Balanced Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Balanced candidate.",
+        evidenceUrl: "https://example.com/balanced",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "cost-model",
+        providerId: "google",
+        displayName: "Cost Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "cost_efficient_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Cost-efficient candidate.",
+        evidenceUrl: "https://example.com/cost",
+        isExperimentallyValidated: false,
+      },
+    ];
+  
+    const pricingRecords: ModelPricing[] = candidates.map((candidate) => ({
+      modelId: candidate.modelId,
+      providerId: candidate.providerId,
+      displayName: candidate.displayName,
+      inputPricePerMillion: new Decimal("1"),
+      outputPricePerMillion: new Decimal("1"),
+    }));
+  
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
+  
+    const result = await recommendModels(
+      {
+        ...workload,
+        qualityRequirement: "good_enough",
+      },
+      "current-model"
+    );
+  
+    expect(result).toHaveLength(2);
+    expect(result.map((model) => model.modelId)).toEqual([
+      "frontier-model",
+      "balanced-model",
+    ]);
+  });
+
+  it("allows all supported quality-fit candidates for cheapest_that_works", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "frontier-model",
+        providerId: "openai",
+        displayName: "Frontier Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "frontier_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Frontier candidate.",
+        evidenceUrl: "https://example.com/frontier",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "balanced-model",
+        providerId: "anthropic",
+        displayName: "Balanced Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "balanced_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Balanced candidate.",
+        evidenceUrl: "https://example.com/balanced",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "cost-model",
+        providerId: "google",
+        displayName: "Cost Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "cost_efficient_candidate",
+        evidenceType: "official_documentation",
+        rationale: "Cost-efficient candidate.",
+        evidenceUrl: "https://example.com/cost",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "unknown-model",
+        providerId: "mistral",
+        displayName: "Unknown Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        provisionalQualityFit: "insufficient_evidence",
+        evidenceType: "official_documentation",
+        rationale: "Insufficient evidence.",
+        evidenceUrl: "https://example.com/unknown",
+        isExperimentallyValidated: false,
+      },
+    ];
+  
+    const pricingRecords: ModelPricing[] = candidates.map((candidate) => ({
+      modelId: candidate.modelId,
+      providerId: candidate.providerId,
+      displayName: candidate.displayName,
+      inputPricePerMillion: new Decimal("1"),
+      outputPricePerMillion: new Decimal("1"),
+    }));
+  
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
+  
+    const result = await recommendModels(
+      {
+        ...workload,
+        qualityRequirement: "cheapest_that_works",
+      },
+      "current-model"
+    );
+  
+    expect(result).toHaveLength(3);
+    expect(result.map((model) => model.modelId)).toEqual([
+      "frontier-model",
+      "balanced-model",
+      "cost-model",
+    ]);
+
+  });
+
 });
 
 
@@ -679,6 +912,7 @@ describe("Cost Engine - Database Integration", () => {
       displayName: "Alternative Model",
       taskType: "chat",
       suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
       evidenceType: "official_documentation",
       rationale: "Documented chat capabilities.",
       evidenceUrl: "https://example.com/model",

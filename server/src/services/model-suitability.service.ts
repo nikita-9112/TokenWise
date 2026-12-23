@@ -8,6 +8,13 @@ export interface ModelSuitabilityCandidate {
   displayName: string;
   taskType: TaskType;
   suitabilityStatus: "provisional";
+
+  provisionalQualityFit:
+    | "frontier_candidate"
+    | "balanced_candidate"
+    | "cost_efficient_candidate"
+    | "insufficient_evidence";
+
   evidenceType:
     | "official_documentation"
     | "public_benchmark"
@@ -27,6 +34,7 @@ export async function getSuitableModels(
        mc.display_name,
        ms.task_type,
        ms.suitability_status,
+       ms.provisional_quality_fit,
        ms.evidence_type,
        ms.rationale,
        ms.evidence_url,
@@ -46,6 +54,7 @@ export async function getSuitableModels(
     displayName: row.display_name,
     taskType: row.task_type,
     suitabilityStatus: row.suitability_status,
+    provisionalQualityFit: row.provisional_quality_fit,
     evidenceType: row.evidence_type,
     rationale: row.rationale,
     evidenceUrl: row.evidence_url,
