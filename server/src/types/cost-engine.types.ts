@@ -114,3 +114,15 @@ export interface OptimizationAssumptions {
   committedCapacityEligibleShare: number;
   committedCapacityDiscount: number;
 }
+
+export interface DatabaseCostEstimationResult {
+  selectedModel: {
+    modelId: string;
+    providerId: string;
+    displayName: string;
+  };
+
+  costResult: CostEngineResult;
+
+  recommendations: ModelRecommendation[];
+}

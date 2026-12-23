@@ -7,7 +7,8 @@ import type {
   OptimizationAssumptions,
   DecimalValue,
   CostEngineResult,
-  OptimizationContribution
+  OptimizationContribution,
+  DatabaseCostEstimationResult
 } from "../types/cost-engine.types.js";
 
 import {
@@ -396,5 +397,55 @@ const validatedAssumptions = assumptionsValidation.data;
       `Committed-capacity discount: ${assumptions.committedCapacityDiscount}%`,
       "Model downgrade and routing savings are not included in this calculation.",
     ],
+  };
+}
+
+export async function estimateWorkloadCost(
+  workload: WorkloadInput,
+  selectedModelId: string,
+  assumptions: OptimizationAssumptions
+): Promise<DatabaseCostEstimationResult> {
+  // 1. Validate workload input.
+  const workloadValidation = costEngineInputSchema.safeParse(workload);
+
+  if (!workloadValidation.success) {
+    throw new Error("Invalid workload input for cost estimation");
+  }
+
+  const validatedWorkload = workloadValidation.data;
+
+  // 2. Fetch selected model pricing from the database.
+  const pricingRecords = await getModelPricing([selectedModelId]);
+
+  const selectedPricing = pricingRecords[0];
+
+  if (!selectedPricing) {
+    throw new Error(
+      "Selected model has no applicable active USD pricing"
+    );
+  }
+
+  // 3. Calculate baseline and optimized costs.
+  const costResult = calculateCostEngineResult(
+    validatedWorkload,
+    selectedPricing,
+    assumptions
+  );
+
+  // 4. Fetch alternative model recommendations.
+  const recommendations = await recommendModels(
+    validatedWorkload,
+    selectedModelId
+  );
+
+  // 5. Return the complete estimation result.
+  return {
+    selectedModel: {
+      modelId: selectedPricing.modelId,
+      providerId: selectedPricing.providerId,
+      displayName: selectedPricing.displayName,
+    },
+    costResult,
+    recommendations,
   };
 }

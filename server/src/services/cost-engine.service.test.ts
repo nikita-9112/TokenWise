@@ -1,5 +1,10 @@
 
 import { describe, it, expect } from "vitest";
+import { beforeEach } from "vitest";
+beforeEach(() => {
+  vi.resetAllMocks();
+});
+
 import { Decimal } from "decimal.js";
 
 import {
@@ -7,7 +12,9 @@ import {
   calculatePromptCachingSavings,
   calculateBatchPricingSavings,
   calculateCommittedCapacitySavings,
-  calculateCostEngineResult
+  calculateCostEngineResult,
+  recommendModels,
+  estimateWorkloadCost
 } from "./cost-engine.service.js";
 import type {
   WorkloadInput,
@@ -18,7 +25,7 @@ import type { ModelSuitabilityCandidate } from "./model-suitability.service.js";
 import { vi } from "vitest";
 import { getSuitableModels } from "./model-suitability.service.js";
 import { getModelPricing } from "./model-pricing.service.js";
-import { recommendModels } from "./cost-engine.service.js";
+
 
 
 
@@ -30,6 +37,7 @@ vi.mock("./model-suitability.service.js", () => ({
 vi.mock("./model-pricing.service.js", () => ({
   getModelPricing: vi.fn(),
 }));
+
 
 
 
@@ -57,6 +65,9 @@ const cachingAssumptions: OptimizationAssumptions = {
   committedCapacityEligibleShare: 0,
   committedCapacityDiscount: 20,
 };
+
+
+
 
 describe("Cost Engine - Baseline Calculation", () => {
   it("calculates input, output and total cost correctly", () => {
@@ -622,5 +633,81 @@ describe("Cost Engine - Combined Calculation", () => {
         invalidAssumptions
       )
     ).toThrow("Invalid optimization assumptions");
+  });
+});
+
+describe("Cost Engine - Database Integration", () => {
+  it("estimates cost using selected model pricing from the database", async () => {
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      cachingAssumptions
+    );
+
+    expect(result.selectedModel.modelId).toBe(pricing.modelId);
+    expect(result.selectedModel.providerId).toBe("mistral");
+    expect(result.selectedModel.displayName).toBe("Mistral Large 4");
+
+    expect(result.costResult.baseline.totalCost.toFixed(2)).toBe("13.30");
+    expect(result.recommendations).toHaveLength(0);
+  });
+
+  it("rejects estimation when selected model has no applicable pricing", async () => {
+    vi.mocked(getModelPricing).mockResolvedValueOnce([]);
+  
+    await expect(
+      estimateWorkloadCost(
+        workload,
+        "unknown-model",
+        cachingAssumptions
+      )
+    ).rejects.toThrow(
+      "Selected model has no applicable active USD pricing"
+    );
+  });
+
+  it("includes alternative model recommendations in the estimation result", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+  
+    const alternativePricing: ModelPricing = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      inputPricePerMillion: new Decimal("0.50"),
+      outputPricePerMillion: new Decimal("1.00"),
+    };
+  
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+  
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+  
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      cachingAssumptions
+    );
+  
+    expect(result.recommendations).toHaveLength(1);
+    expect(result.recommendations[0].modelId).toBe("alternative-model");
+    expect(result.recommendations[0].suitabilityStatus).toBe("provisional");
+    expect(result.recommendations[0].isExperimentallyValidated).toBe(false);
   });
 });
