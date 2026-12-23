@@ -41,3 +41,10 @@ export const modelPricingSchema = z.object({
   batchInputPricePerMillion: decimalPriceSchema.optional(),
   batchOutputPricePerMillion: decimalPriceSchema.optional(),
 });
+
+export const optimizationAssumptionsSchema = z.object({
+  cacheHitRate: z.number().min(0).max(100).default(0),
+  routingShare: z.number().min(0).max(100).default(0),
+  committedCapacityEligibleShare: z.number().min(0).max(100).default(0),
+  committedCapacityDiscount: z.number().min(0).max(100).default(20),
+});

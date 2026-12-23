@@ -4,12 +4,19 @@ import type {
   WorkloadInput,
   ModelPricing,
   CostBreakdown,
+  OptimizationAssumptions,
+  DecimalValue,
 } from "../types/cost-engine.types.js";
 
 import {
   costEngineInputSchema,
   modelPricingSchema,
+  optimizationAssumptionsSchema,
 } from "../utils/cost-engine.schema.js";
+
+import { getSuitableModels } from "./model-suitability.service.js";
+import { getModelPricing } from "./model-pricing.service.js";
+import type { ModelRecommendation } from "../types/cost-engine.types.js";
 
 const MILLION = new Decimal(1_000_000);
 
@@ -59,4 +66,131 @@ export function calculateBaselineCost(
     outputCost,
     totalCost,
   };
+}
+
+
+
+export async function recommendModels(
+  workload: WorkloadInput,
+  currentModelId: string
+): Promise<ModelRecommendation[]> {
+  // Validate the workload before querying the database.
+  const validation = costEngineInputSchema.safeParse(workload);
+
+  if (!validation.success) {
+    throw new Error("Invalid workload input for model recommendation");
+  }
+
+  // Retrieve documented candidates for this workload type.
+  const candidates = await getSuitableModels(workload.taskType);
+
+  // Do not include the currently selected model as an alternative.
+  const alternatives = candidates.filter(
+    (candidate) => candidate.modelId !== currentModelId
+  );
+
+  if (alternatives.length === 0) {
+    return [];
+  }
+
+  // Retrieve pricing for the candidate models.
+  const pricingRecords = await getModelPricing(
+    alternatives.map((candidate) => candidate.modelId)
+  );
+
+  const pricingMap = new Map(
+    pricingRecords.map((pricing) => [pricing.modelId, pricing])
+  );
+
+  // Calculate the monthly cost of each candidate.
+  const recommendations: ModelRecommendation[] = [];
+
+  for (const candidate of alternatives) {
+    const pricing = pricingMap.get(candidate.modelId);
+
+    // Skip models without applicable verified pricing.
+    if (!pricing) {
+      continue;
+    }
+
+    const cost = calculateBaselineCost(workload, pricing);
+
+    recommendations.push({
+      modelId: candidate.modelId,
+      providerId: candidate.providerId,
+      displayName: candidate.displayName,
+
+      estimatedMonthlyCost: cost.totalCost,
+      inputCost: cost.inputCost,
+      outputCost: cost.outputCost,
+
+      suitabilityStatus: "provisional",
+      evidenceType: candidate.evidenceType,
+      rationale: candidate.rationale,
+      evidenceUrl: candidate.evidenceUrl,
+      isExperimentallyValidated: false,
+    });
+  }
+
+  // Lowest estimated monthly cost first.
+  recommendations.sort((a, b) =>
+    a.estimatedMonthlyCost.comparedTo(b.estimatedMonthlyCost)
+  );
+
+  // Return up to three alternatives.
+  return recommendations.slice(0, 3);
+}
+
+
+export function calculatePromptCachingSavings(
+  workload: WorkloadInput,
+  pricing: ModelPricing,
+  assumptions: OptimizationAssumptions
+): DecimalValue {
+  // Validate all inputs before calculating savings.
+  const workloadValidation = costEngineInputSchema.safeParse(workload);
+  const pricingValidation = modelPricingSchema.safeParse(pricing);
+  const assumptionsValidation =
+    optimizationAssumptionsSchema.safeParse(assumptions);
+
+  if (
+    !workloadValidation.success ||
+    !pricingValidation.success ||
+    !assumptionsValidation.success
+  ) {
+    throw new Error("Invalid input for prompt caching calculation");
+  }
+
+  // Use validated data, including schema defaults.
+  const validatedWorkload = workloadValidation.data;
+  const validatedPricing = pricingValidation.data;
+  const validatedAssumptions = assumptionsValidation.data;
+
+  // Caching cannot be calculated without a cached-input price.
+  if (validatedPricing.cachedInputPricePerMillion === undefined) {
+    return new Decimal(0);
+  }
+
+  const monthlyInputTokens = new Decimal(
+    validatedWorkload.requestsPerMonth
+  ).times(validatedWorkload.averageInputTokens);
+
+  // Calculate tokens that actually receive cache hits.
+  const cacheHitTokens = monthlyInputTokens
+    .times(validatedWorkload.repeatedPrefixShare)
+    .dividedBy(100)
+    .times(validatedAssumptions.cacheHitRate)
+    .dividedBy(100);
+
+  const priceDifference = validatedPricing.inputPricePerMillion.minus(
+    validatedPricing.cachedInputPricePerMillion
+  );
+
+  if (priceDifference.lessThanOrEqualTo(0)) {
+    return new Decimal(0);
+  }
+
+  return cacheHitTokens
+    .dividedBy(MILLION)
+    .times(priceDifference);
 }

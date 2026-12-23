@@ -87,3 +87,30 @@ export interface CostEngineResult {
   contributions: OptimizationContribution[];
   assumptions: string[];
 }
+
+export interface ModelRecommendation {
+  modelId: string;
+  providerId: string;
+  displayName: string;
+
+  estimatedMonthlyCost: DecimalValue;
+  inputCost: DecimalValue;
+  outputCost: DecimalValue;
+
+  suitabilityStatus: "provisional";
+  evidenceType:
+    | "official_documentation"
+    | "public_benchmark"
+    | "community_feedback";
+
+  rationale: string;
+  evidenceUrl: string;
+  isExperimentallyValidated: false;
+}
+
+export interface OptimizationAssumptions {
+  cacheHitRate: number;
+  routingShare: number;
+  committedCapacityEligibleShare: number;
+  committedCapacityDiscount: number;
+}

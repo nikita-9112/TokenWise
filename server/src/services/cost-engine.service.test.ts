@@ -2,11 +2,33 @@
 import { describe, it, expect } from "vitest";
 import { Decimal } from "decimal.js";
 
-import { calculateBaselineCost } from "./cost-engine.service.js";
+import {
+  calculateBaselineCost,
+  calculatePromptCachingSavings,
+} from "./cost-engine.service.js";
 import type {
   WorkloadInput,
   ModelPricing,
+  OptimizationAssumptions,
 } from "../types/cost-engine.types.js";
+import type { ModelSuitabilityCandidate } from "./model-suitability.service.js";
+import { vi } from "vitest";
+import { getSuitableModels } from "./model-suitability.service.js";
+import { getModelPricing } from "./model-pricing.service.js";
+import { recommendModels } from "./cost-engine.service.js";
+
+
+
+
+vi.mock("./model-suitability.service.js", () => ({
+  getSuitableModels: vi.fn(),
+}));
+
+vi.mock("./model-pricing.service.js", () => ({
+  getModelPricing: vi.fn(),
+}));
+
+
 
 const workload: WorkloadInput = {
   requestsPerMonth: 10_000,
@@ -24,6 +46,13 @@ const pricing: ModelPricing = {
   displayName: "Mistral Large 4",
   inputPricePerMillion: new Decimal("0.70"),
   outputPricePerMillion: new Decimal("2.10"),
+};
+
+const cachingAssumptions: OptimizationAssumptions = {
+  cacheHitRate: 50,
+  routingShare: 0,
+  committedCapacityEligibleShare: 0,
+  committedCapacityDiscount: 20,
 };
 
 describe("Cost Engine - Baseline Calculation", () => {
@@ -77,5 +106,235 @@ describe("Cost Engine - Baseline Calculation", () => {
     expect(() =>
       calculateBaselineCost(workload, invalidPricing)
     ).toThrow("Invalid model pricing");
+  });
+});
+
+
+
+describe("Cost Engine - Model Recommendations", () => {
+  it("returns the three lowest-cost alternatives", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "model-a",
+        providerId: "openai",
+        displayName: "Model A",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Documented chat capabilities.",
+        evidenceUrl: "https://example.com/a",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "model-b",
+        providerId: "anthropic",
+        displayName: "Model B",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Documented chat capabilities.",
+        evidenceUrl: "https://example.com/b",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "model-c",
+        providerId: "google",
+        displayName: "Model C",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Documented chat capabilities.",
+        evidenceUrl: "https://example.com/c",
+        isExperimentallyValidated: false,
+      },
+      {
+        modelId: "model-d",
+        providerId: "mistral",
+        displayName: "Model D",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Documented chat capabilities.",
+        evidenceUrl: "https://example.com/d",
+        isExperimentallyValidated: false,
+      },
+    ];
+
+    const pricingRecords: ModelPricing[] = [
+      {
+        modelId: "model-a",
+        providerId: "openai",
+        displayName: "Model A",
+        inputPricePerMillion: new Decimal("3"),
+        outputPricePerMillion: new Decimal("0"),
+      },
+      {
+        modelId: "model-b",
+        providerId: "anthropic",
+        displayName: "Model B",
+        inputPricePerMillion: new Decimal("1"),
+        outputPricePerMillion: new Decimal("0"),
+      },
+      {
+        modelId: "model-c",
+        providerId: "google",
+        displayName: "Model C",
+        inputPricePerMillion: new Decimal("2"),
+        outputPricePerMillion: new Decimal("0"),
+      },
+      {
+        modelId: "model-d",
+        providerId: "mistral",
+        displayName: "Model D",
+        inputPricePerMillion: new Decimal("4"),
+        outputPricePerMillion: new Decimal("0"),
+      },
+    ];
+
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
+
+    const result = await recommendModels(workload, "current-model");
+
+    expect(result).toHaveLength(3);
+    expect(result.map((model) => model.modelId)).toEqual([
+      "model-b",
+      "model-c",
+      "model-a",
+    ]);
+  });
+
+  it("excludes the currently selected model", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "current-model",
+        providerId: "openai",
+        displayName: "Current Model",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Current selection.",
+        evidenceUrl: "https://example.com/current",
+        isExperimentallyValidated: false,
+      },
+    ];
+
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue([]);
+
+    const result = await recommendModels(workload, "current-model");
+
+    expect(result).toHaveLength(0);
+    expect(getModelPricing).not.toHaveBeenCalled();
+  });
+
+  it("keeps recommendations clearly marked as provisional", async () => {
+    const candidates: ModelSuitabilityCandidate[] = [
+      {
+        modelId: "model-a",
+        providerId: "openai",
+        displayName: "Model A",
+        taskType: "chat",
+        suitabilityStatus: "provisional",
+        evidenceType: "official_documentation",
+        rationale: "Documented chat capabilities.",
+        evidenceUrl: "https://example.com/a",
+        isExperimentallyValidated: false,
+      },
+    ];
+
+    const pricingRecords: ModelPricing[] = [
+      {
+        modelId: "model-a",
+        providerId: "openai",
+        displayName: "Model A",
+        inputPricePerMillion: new Decimal("1"),
+        outputPricePerMillion: new Decimal("1"),
+      },
+    ];
+
+    vi.mocked(getSuitableModels).mockResolvedValue(candidates);
+    vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
+
+    const result = await recommendModels(workload, "current-model");
+
+    expect(result).toHaveLength(1);
+    expect(result[0].suitabilityStatus).toBe("provisional");
+    expect(result[0].isExperimentallyValidated).toBe(false);
+    expect(result[0].evidenceUrl).toBe("https://example.com/a");
+  });
+});
+
+
+// caching tests cases:
+
+describe("Cost Engine - Prompt Caching", () => {
+  const cachingPricing: ModelPricing = {
+    ...pricing,
+    inputPricePerMillion: new Decimal("1"),
+    cachedInputPricePerMillion: new Decimal("0.25"),
+  };
+
+  it("calculates prompt caching savings correctly", () => {
+    const result = calculatePromptCachingSavings(
+      workload,
+      cachingPricing,
+      cachingAssumptions
+    );
+
+    // 10M input tokens × 20% repeated prefix × 50% cache hits
+    // = 1M cached tokens.
+    // Savings = 1M × ($1 - $0.25) / 1M = $0.75.
+    expect(result.toFixed(2)).toBe("0.75");
+  });
+
+  it("returns zero savings when cache hit rate is zero", () => {
+    const result = calculatePromptCachingSavings(
+      workload,
+      cachingPricing,
+      { ...cachingAssumptions, cacheHitRate: 0 }
+    );
+
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("returns zero savings when cached pricing is unavailable", () => {
+    const result = calculatePromptCachingSavings(
+      workload,
+      pricing,
+      cachingAssumptions
+    );
+
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("returns zero savings when cached pricing is not cheaper", () => {
+    const expensiveCachePricing: ModelPricing = {
+      ...cachingPricing,
+      cachedInputPricePerMillion: new Decimal("1.20"),
+    };
+
+    const result = calculatePromptCachingSavings(
+      workload,
+      expensiveCachePricing,
+      cachingAssumptions
+    );
+
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("rejects invalid caching assumptions", () => {
+    const invalidAssumptions = {
+      ...cachingAssumptions,
+      cacheHitRate: 150,
+    };
+
+    expect(() =>
+      calculatePromptCachingSavings(
+        workload,
+        cachingPricing,
+        invalidAssumptions
+      )
+    ).toThrow("Invalid input for prompt caching calculation");
   });
 });
