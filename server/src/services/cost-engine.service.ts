@@ -194,3 +194,74 @@ export function calculatePromptCachingSavings(
     .dividedBy(MILLION)
     .times(priceDifference);
 }
+
+export function calculateBatchPricingSavings(
+  workload: WorkloadInput,
+  pricing: ModelPricing
+): DecimalValue {
+  // Batch optimization requires both verified batch prices.
+  if (
+    pricing.batchInputPricePerMillion === undefined ||
+    pricing.batchOutputPricePerMillion === undefined
+  ) {
+    return new Decimal(0);
+  }
+
+  // Validate workload and pricing.
+  const workloadValidation = costEngineInputSchema.safeParse(workload);
+  const pricingValidation = modelPricingSchema.safeParse(pricing);
+
+  if (!workloadValidation.success || !pricingValidation.success) {
+    throw new Error("Invalid input for batch pricing calculation");
+  }
+
+  const validatedWorkload = workloadValidation.data;
+  const validatedPricing = pricingValidation.data;
+
+  if (
+    validatedPricing.batchInputPricePerMillion === undefined ||
+    validatedPricing.batchOutputPricePerMillion === undefined
+  ) {
+    return new Decimal(0);
+  }
+
+  // Calculate monthly token volumes.
+  const monthlyInputTokens = new Decimal(
+    validatedWorkload.requestsPerMonth
+  ).times(validatedWorkload.averageInputTokens);
+
+  const monthlyOutputTokens = new Decimal(
+    validatedWorkload.requestsPerMonth
+  ).times(validatedWorkload.averageOutputTokens);
+
+  // Only the explicitly eligible percentage receives batch pricing.
+  const eligibleInputTokens = monthlyInputTokens
+    .times(validatedWorkload.batchEligibleShare)
+    .dividedBy(100);
+
+  const eligibleOutputTokens = monthlyOutputTokens
+    .times(validatedWorkload.batchEligibleShare)
+    .dividedBy(100);
+
+  // Calculate price differences.
+  const inputPriceDifference =
+    validatedPricing.inputPricePerMillion.minus(
+      validatedPricing.batchInputPricePerMillion
+    );
+
+  const outputPriceDifference =
+    validatedPricing.outputPricePerMillion.minus(
+      validatedPricing.batchOutputPricePerMillion
+    );
+
+  // Negative savings are never counted.
+  const inputSavings = inputPriceDifference.greaterThan(0)
+    ? eligibleInputTokens.dividedBy(MILLION).times(inputPriceDifference)
+    : new Decimal(0);
+
+  const outputSavings = outputPriceDifference.greaterThan(0)
+    ? eligibleOutputTokens.dividedBy(MILLION).times(outputPriceDifference)
+    : new Decimal(0);
+
+  return inputSavings.plus(outputSavings);
+}

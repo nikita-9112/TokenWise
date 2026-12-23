@@ -5,6 +5,7 @@ import { Decimal } from "decimal.js";
 import {
   calculateBaselineCost,
   calculatePromptCachingSavings,
+  calculateBatchPricingSavings,
 } from "./cost-engine.service.js";
 import type {
   WorkloadInput,
@@ -336,5 +337,79 @@ describe("Cost Engine - Prompt Caching", () => {
         invalidAssumptions
       )
     ).toThrow("Invalid input for prompt caching calculation");
+  });
+});
+
+// Batch pricing test cases
+
+describe("Cost Engine - Batch Pricing", () => {
+  const batchWorkload: WorkloadInput = {
+    ...workload,
+    batchEligibleShare: 50,
+  };
+
+  const batchPricing: ModelPricing = {
+    ...pricing,
+    inputPricePerMillion: new Decimal("1"),
+    outputPricePerMillion: new Decimal("2"),
+    batchInputPricePerMillion: new Decimal("0.5"),
+    batchOutputPricePerMillion: new Decimal("1"),
+  };
+
+  it("calculates batch pricing savings correctly", () => {
+    const result = calculateBatchPricingSavings(
+      batchWorkload,
+      batchPricing
+    );
+
+    // Input: 10M tokens × 50% × ($1 - $0.50) = $2.50
+    // Output: 3M tokens × 50% × ($2 - $1) = $1.50
+    // Total savings = $4.00
+    expect(result.toFixed(2)).toBe("4.00");
+  });
+
+  it("returns zero savings when batch-eligible share is zero", () => {
+    const result = calculateBatchPricingSavings(
+      { ...batchWorkload, batchEligibleShare: 0 },
+      batchPricing
+    );
+  
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("returns zero savings when batch pricing is unavailable", () => {
+    const result = calculateBatchPricingSavings(
+      batchWorkload,
+      pricing
+    );
+  
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+  it("does not return negative savings when batch prices are higher", () => {
+    const expensiveBatchPricing: ModelPricing = {
+      ...batchPricing,
+      batchInputPricePerMillion: new Decimal("1.50"),
+      batchOutputPricePerMillion: new Decimal("3.00"),
+    };
+  
+    const result = calculateBatchPricingSavings(
+      batchWorkload,
+      expensiveBatchPricing
+    );
+  
+    expect(result.toFixed(2)).toBe("0.00");
+  });
+
+
+  it("rejects invalid workload input", () => {
+    const invalidWorkload = {
+      ...batchWorkload,
+      batchEligibleShare: 150,
+    } as WorkloadInput;
+  
+    expect(() =>
+      calculateBatchPricingSavings(invalidWorkload, batchPricing)
+    ).toThrow("Invalid input for batch pricing calculation");
   });
 });
