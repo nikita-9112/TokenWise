@@ -1,0 +1,89 @@
+
+import {Decimal} from "decimal.js";
+
+export type DecimalValue = InstanceType<typeof Decimal>;
+
+export type TaskType =
+  | "chat"
+  | "classification_extraction"
+  | "summarisation"
+  | "code_generation"
+  | "rag_qa"
+  | "agentic";
+
+export type QualityRequirement =
+  | "must_stay_frontier"
+  | "good_enough"
+  | "cheapest_that_works";
+
+export interface WorkloadInput {
+  requestsPerMonth: number;
+  averageInputTokens: number;
+  averageOutputTokens: number;
+  taskType: TaskType;
+  qualityRequirement: QualityRequirement;
+  repeatedPrefixShare: number;
+  batchEligibleShare: number;
+}
+
+export interface ModelPricing {
+  modelId: string;
+  providerId: string;
+  displayName: string;
+
+  inputPricePerMillion: DecimalValue;
+  outputPricePerMillion: DecimalValue;
+
+  cachedInputPricePerMillion?: DecimalValue;
+  batchInputPricePerMillion?: DecimalValue;
+  batchOutputPricePerMillion?: DecimalValue;
+}
+
+export interface ModelSuitability {
+  modelId: string;
+  taskType: TaskType;
+
+  // Documentation-backed recommendations are provisional.
+  qualityTier:
+    | "must_stay_frontier"
+    | "good_enough"
+    | "cheapest_that_works"
+    | "provisional";
+
+  evidenceType:
+    | "official_documentation"
+    | "public_benchmark"
+    | "community_feedback"
+    | "experimental";
+
+  rationale: string;
+  evidenceUrl: string;
+  isExperimentallyValidated: boolean;
+}
+
+export interface CostBreakdown {
+  inputCost: DecimalValue;
+  outputCost: DecimalValue;
+  totalCost: DecimalValue;
+}
+
+export interface OptimizationContribution {
+  lever:
+    | "model_downgrade"
+    | "routing"
+    | "prompt_caching"
+    | "batch_pricing"
+    | "committed_capacity";
+
+  savings: DecimalValue;
+  explanation: string;
+}
+
+export interface CostEngineResult {
+  baseline: CostBreakdown;
+  optimizedCost: DecimalValue;
+  monthlySavings: DecimalValue;
+  annualizedSavings: DecimalValue;
+  contributions: OptimizationContribution[];
+  assumptions: string[];
+}
