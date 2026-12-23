@@ -40,9 +40,10 @@ export async function createReport(input: CreateReportInput, resultSnapshot: unk
         currency,
         input_snapshot,
         result_snapshot,
-        status
+        status,
+        is_public
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING id, public_id, status, created_at`,
       [
         publicId,
@@ -50,6 +51,7 @@ export async function createReport(input: CreateReportInput, resultSnapshot: unk
         JSON.stringify(input),
         JSON.stringify(resultSnapshot),
         "draft",
+        true
       ]
     );
 
@@ -114,7 +116,7 @@ export async function getReportByPublicId(publicId: string) {
       result_snapshot,
       created_at
     FROM reports
-    WHERE public_id = $1`,
+    WHERE public_id = $1 AND is_public = TRUE`,
     [publicId]
   );
 

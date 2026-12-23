@@ -74,12 +74,67 @@ export async function getReportController(
       });
     }
 
+    const inputSnapshot = report.input_snapshot;
+
+    const publicInputSnapshot = {
+      currency: inputSnapshot.currency,
+      workloads: inputSnapshot.workloads.map((workload: any) => ({
+        providerId: workload.providerId,
+        modelId: workload.modelId,
+        requestsPerMonth: workload.requestsPerMonth,
+        averageInputTokens: workload.averageInputTokens,
+        averageOutputTokens: workload.averageOutputTokens,
+        taskType: workload.taskType,
+        qualityRequirement: workload.qualityRequirement,
+        repeatedPrefixShare: workload.repeatedPrefixShare,
+        batchEligibleShare: workload.batchEligibleShare,
+      })),
+    };
+
+    const publicResultSnapshot = report.result_snapshot.map(
+      (estimation: any) => ({
+        workloadIndex: estimation.workloadIndex,
+    
+        selectedModel: {
+          modelId: estimation.selectedModel.modelId,
+          providerId: estimation.selectedModel.providerId,
+          displayName: estimation.selectedModel.displayName,
+        },
+    
+        costResult: estimation.costResult,
+    
+        recommendations: estimation.recommendations.map(
+          (recommendation: any) => ({
+            modelId: recommendation.modelId,
+            providerId: recommendation.providerId,
+            displayName: recommendation.displayName,
+            estimatedMonthlyCost: recommendation.estimatedMonthlyCost,
+            inputCost: recommendation.inputCost,
+            outputCost: recommendation.outputCost,
+            suitabilityStatus: recommendation.suitabilityStatus,
+            provisionalQualityFit: recommendation.provisionalQualityFit,
+            evidenceType: recommendation.evidenceType,
+            evidenceUrl: recommendation.evidenceUrl,
+            rationale: recommendation.rationale,
+            isExperimentallyValidated:
+              recommendation.isExperimentallyValidated,
+          })
+        ),
+      })
+    );
+
     return sendSuccess(
       res,
       "Report fetched successfully",
-      report
+      {
+        publicId: report.public_id,
+        status: report.status,
+        currency: report.currency,
+        inputSnapshot: publicInputSnapshot,
+        resultSnapshot: publicResultSnapshot,
+        createdAt: report.created_at,
+      }
     );
-
   } catch (error) {
     next(error);
   }
