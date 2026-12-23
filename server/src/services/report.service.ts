@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { pool } from "../config/db.js";
 import type { CreateReportInput } from "../utils/workload.schema.js";
 
-export async function createReport(input: CreateReportInput) {
+export async function createReport(input: CreateReportInput, resultSnapshot: unknown) {
   const client = await pool.connect();
 
   try {
@@ -39,14 +39,16 @@ export async function createReport(input: CreateReportInput) {
         public_id,
         currency,
         input_snapshot,
+        result_snapshot,
         status
       )
-      VALUES ($1, $2, $3, $4)
+      VALUES ($1, $2, $3, $4, $5)
       RETURNING id, public_id, status, created_at`,
       [
         publicId,
         input.currency,
         JSON.stringify(input),
+        JSON.stringify(resultSnapshot),
         "draft",
       ]
     );
