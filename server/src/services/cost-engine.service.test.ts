@@ -339,6 +339,20 @@ describe("Cost Engine - Prompt Caching", () => {
       )
     ).toThrow("Invalid input for prompt caching calculation");
   });
+
+  it("excludes batch-eligible traffic from caching savings", () => {
+    const result = calculatePromptCachingSavings(
+      { ...workload, batchEligibleShare: 50 },
+      cachingPricing,
+      cachingAssumptions
+    );
+  
+    // Only 50% of input traffic remains eligible for caching.
+    // Expected savings = $0.75 × 50% = $0.375.
+    expect(result.toFixed(3)).toBe("0.375");
+  });
+
+
 });
 
 // Batch pricing test cases
@@ -484,5 +498,21 @@ describe("Cost Engine - Committed Capacity", () => {
         cachingAssumptions
       )
     ).toThrow("Invalid baseline cost for committed capacity calculation");
+  });
+
+  it("calculates committed-capacity savings on remaining spend", () => {
+    const remainingCost = new Decimal("700");
+  
+    const result = calculateCommittedCapacitySavings(
+      remainingCost,
+      {
+        ...cachingAssumptions,
+        committedCapacityEligibleShare: 60,
+        committedCapacityDiscount: 20,
+      }
+    );
+  
+    // $700 × 60% × 20% = $84.
+    expect(result.toFixed(2)).toBe("84.00");
   });
 });

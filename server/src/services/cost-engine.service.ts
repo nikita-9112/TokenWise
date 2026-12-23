@@ -176,8 +176,15 @@ export function calculatePromptCachingSavings(
   ).times(validatedWorkload.averageInputTokens);
 
   // Calculate tokens that actually receive cache hits.
+  // Exclude batch-eligible traffic to prevent double-counting.
+  const nonBatchShare = new Decimal(100).minus(
+    validatedWorkload.batchEligibleShare
+  );
+
   const cacheHitTokens = monthlyInputTokens
     .times(validatedWorkload.repeatedPrefixShare)
+    .dividedBy(100)
+    .times(nonBatchShare)
     .dividedBy(100)
     .times(validatedAssumptions.cacheHitRate)
     .dividedBy(100);
