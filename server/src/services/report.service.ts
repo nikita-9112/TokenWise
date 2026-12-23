@@ -102,3 +102,21 @@ export async function createReport(input: CreateReportInput, resultSnapshot: unk
     client.release();
   }
 }
+
+export async function getReportByPublicId(publicId: string) {
+  const result = await pool.query(
+    `SELECT
+      id,
+      public_id,
+      status,
+      currency,
+      input_snapshot,
+      result_snapshot,
+      created_at
+    FROM reports
+    WHERE public_id = $1`,
+    [publicId]
+  );
+
+  return result.rows[0] ?? null;
+}

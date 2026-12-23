@@ -1,5 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
-import { createReport } from "../services/report.service.js";
+import {
+  createReport,
+  getReportByPublicId,
+} from "../services/report.service.js";
 import { sendSuccess } from "../utils/response.util.js";
 import type { CreateReportInput } from "../utils/workload.schema.js";
 
@@ -43,6 +46,40 @@ export async function createReportController(
       },
       201
     );
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getReportController(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const { publicId } = req.params;
+
+    if (typeof publicId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID",
+      });
+    }
+    const report = await getReportByPublicId(publicId);
+
+    if (!report) {
+      return res.status(404).json({
+        success: false,
+        message: "Report not found",
+      });
+    }
+
+    return sendSuccess(
+      res,
+      "Report fetched successfully",
+      report
+    );
+
   } catch (error) {
     next(error);
   }
