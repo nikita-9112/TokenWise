@@ -48,22 +48,27 @@ export function calculateBaselineCost(
   }
   const requests = new Decimal(validatedWorkload.data.requestsPerMonth);
 
+  //  totalInputToken in a month
   const monthlyInputTokens = requests.times(
     validatedWorkload.data.averageInputTokens
   );
 
+  //  totalOutputToken in a month
   const monthlyOutputTokens = requests.times(
     validatedWorkload.data.averageOutputTokens
   );
 
+  // input token cost = (monthlyInputTokens / 1 million )* modelInputTokenPrice
   const inputCost = monthlyInputTokens
     .dividedBy(MILLION)
     .times(validatedPricing.data.inputPricePerMillion);
 
+     // output token cost = (monthlyOutputTokens / 1 million )* modelOutputTokenPrice
   const outputCost = monthlyOutputTokens
     .dividedBy(MILLION)
     .times(validatedPricing.data.outputPricePerMillion);
 
+    // sum of inputcost + outputcost
   const totalCost = inputCost.plus(outputCost);
 
   return {

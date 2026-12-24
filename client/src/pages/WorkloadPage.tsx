@@ -1,34 +1,37 @@
+
 import { useEffect, useState } from "react";
 import { fetchModels } from "../services/model.service";
 import type { Model } from "../services/model.service";
-import type {
-  TaskType,
-  QualityRequirement,
-} from "../types/workload";
 import type { WorkloadInput } from "../types/workload";
+import { useNavigate } from "react-router-dom";
+import { createReport } from "../services/report.service";
 
-
+import WorkloadModal from "../components/workload/WorkloadModal";
+import WorkloadForm from "../components/workload/WorkloadForm";
+import WorkloadList from "../components/workload/WorkloadList";
 
 function WorkloadPage() {
+  const navigate = useNavigate();
+const [isAnalyzing, setIsAnalyzing] = useState(false);
+const [analysisError, setAnalysisError] = useState("");
   const [models, setModels] = useState<Model[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedProvider, setSelectedProvider] = useState("");
-  const [selectedModel, setSelectedModel] = useState("");
 
-  const [requestsPerMonth, setRequestsPerMonth] = useState(10000);
-const [averageInputTokens, setAverageInputTokens] = useState(1000);
-const [averageOutputTokens, setAverageOutputTokens] = useState(500);
-const [repeatedPrefixShare, setRepeatedPrefixShare] = useState(0);
-const [batchEligibleShare, setBatchEligibleShare] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formResetKey, setFormResetKey] = useState(0);
 
-const [workloads, setWorkloads] = useState<WorkloadInput[]>([]);
-const [formError, setFormError] = useState("");
+  // Restore previously saved workloads when the page loads.
+  const [workloads, setWorkloads] = useState<WorkloadInput[]>(() => {
+    try {
+      const savedWorkloads = localStorage.getItem("tokenwise-workloads");
+      return savedWorkloads ? JSON.parse(savedWorkloads) : [];
+    } catch {
+      return [];
+    }
+  });
 
-const [taskType, setTaskType] = useState<TaskType>("chat");
-
-const [qualityRequirement, setQualityRequirement] =
-  useState<QualityRequirement>("good_enough");
+  // Fetch available models from the backend.
   useEffect(() => {
     async function loadModels() {
       try {
@@ -46,244 +49,233 @@ const [qualityRequirement, setQualityRequirement] =
     loadModels();
   }, []);
 
+  // Automatically save workloads whenever they change.
   useEffect(() => {
-    const savedWorkloads = localStorage.getItem("tokenwise-workloads");
-  
-    if (savedWorkloads) {
-      try {
-        setWorkloads(JSON.parse(savedWorkloads));
-      } catch {
-        localStorage.removeItem("tokenwise-workloads");
-      }
-    }
-  }, []);
+    localStorage.setItem(
+      "tokenwise-workloads",
+      JSON.stringify(workloads)
+    );
+  }, [workloads]);
 
-  if (loading) {
-    return <p>Loading models...</p>;
+  function handleAddWorkload(workload: WorkloadInput) {
+    setWorkloads((prev) => [...prev, workload]);
+    setFormResetKey((prev) => prev + 1);
   }
-
-  if (error) {
-    return <p>{error}</p>;
-  }
-
-  const providers = Array.from(
-    new Map(
-      models.map((model) => [
-        model.provider_id,
-        model.provider_id,
-      ])
-    ).values()
-  );
-
-  const filteredModels = models.filter(
-    (model) => model.provider_id === selectedProvider
-  );
-
-  function handleAddWorkload() {
-    if (!selectedProvider || !selectedModel) {
-      setFormError("Please select a provider and model.");
-      return;
-    }
-  
-    if (
-      requestsPerMonth < 1 ||
-      averageInputTokens < 0 ||
-      averageOutputTokens < 0 ||
-      repeatedPrefixShare < 0 ||
-      repeatedPrefixShare > 100 ||
-      batchEligibleShare < 0 ||
-      batchEligibleShare > 100
-    ) {
-      setFormError("Please enter valid workload values.");
-      return;
-    }
-  
-    if (workloads.length >= 20) {
-      setFormError("Maximum 20 workloads are allowed.");
-      return;
-    }
-  
-    const newWorkload: WorkloadInput = {
-      providerId: selectedProvider,
-      modelId: selectedModel,
-      requestsPerMonth,
-      averageInputTokens,
-      averageOutputTokens,
-      taskType,
-      qualityRequirement,
-      repeatedPrefixShare,
-      batchEligibleShare,
-    };
-  
-    setWorkloads((prev) => [...prev, newWorkload]);
-    setFormError("");
-  }
-
   function handleRemoveWorkload(index: number) {
     setWorkloads((prev) => prev.filter((_, i) => i !== index));
   }
 
-  return (
-    <main>
-      <h1>TokenWise</h1>
-      <p>Optimize your AI model spending.</p>
-      <div>
-        {providers.map((pro) =>(
-          <h1>{pro}</h1>
-        ))}
-      </div>
-
-      <label htmlFor="provider">Select Provider</label>
-
-      <select
-        id="provider"
-        value={selectedProvider}
-        onChange={(e) => {
-          setSelectedProvider(e.target.value);
-          setSelectedModel("");
-        }}
-      >
-        <option value="">Choose a provider</option>
-
-        {providers.map((provider) => (
-          <option key={provider} value={provider}>
-            {provider}
-          </option>
-        ))}
-      </select>
-
-      <label htmlFor="model">Select Model</label>
-
-      <select
-        id="model"
-        value={selectedModel}
-        onChange={(e) => setSelectedModel(e.target.value)}
-        disabled={!selectedProvider}
-      >
-        <option value="">Choose a model</option>
-
-        {filteredModels.map((model) => (
-          <option key={model.id} value={model.id}>
-            {model.display_name}
-          </option>
-        ))}
-      </select>
-
-      <div>
-        <label>Requests per month</label>
-        <input
-          type="number"
-          min="1"
-          value={requestsPerMonth}
-          onChange={(e) => setRequestsPerMonth(Number(e.target.value))}
-        />
-      </div>
-
-      <div>
-        <label>Average input tokens</label>
-        <input
-          type="number"
-          min="0"
-          value={averageInputTokens}
-          onChange={(e) => setAverageInputTokens(Number(e.target.value))}
-        />
-      </div>
-
-      <div>
-        <label>Average output tokens</label>
-        <input
-          type="number"
-          min="0"
-          value={averageOutputTokens}
-          onChange={(e) => setAverageOutputTokens(Number(e.target.value))}
-        />
-      </div>
-
-      <div>
-        <label>Repeated prefix share (%)</label>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          value={repeatedPrefixShare}
-          onChange={(e) => setRepeatedPrefixShare(Number(e.target.value))}
-        />
-      </div>
-
-      <div>
-        <label>Batch eligible share (%)</label>
-        <input
-          type="number"
-          min="0"
-          max="100"
-          value={batchEligibleShare}
-          onChange={(e) => setBatchEligibleShare(Number(e.target.value))}
-        />
-      </div>
-
-      <div>
-      <label>Task Type</label>
-      <select
-        value={taskType}
-        onChange={(e) => setTaskType(e.target.value as TaskType)}
-      >
-        <option value="chat">Chat</option>
-        <option value="classification_extraction">
-          Classification / Extraction
-        </option>
-        <option value="summarisation">Summarisation</option>
-        <option value="code_generation">Code Generation</option>
-        <option value="rag_qa">RAG / Q&A</option>
-        <option value="agentic">Agentic</option>
-      </select>
-    </div>
-
-    <div>
-      <label>Quality Requirement</label>
-      <select
-        value={qualityRequirement}
-        onChange={(e) =>
-          setQualityRequirement(e.target.value as QualityRequirement)
-        }
-      >
-        <option value="must_stay_frontier">Must stay frontier</option>
-        <option value="good_enough">Good enough</option>
-        <option value="cheapest_that_works">Cheapest that works</option>
-      </select>
-    </div>
-
-    {formError && <p style={{ color: "red" }}>{formError}</p>}
-
-    <button type="button" onClick={handleAddWorkload}>
-      Add Workload
-    </button>
-
-    <section>
-      <h2>Added Workloads ({workloads.length}/20)</h2>
-
-      {workloads.map((workload, index) => (
-        <div key={index}>
-          <h3>Workload {index + 1}</h3>
-          <p>Provider: {workload.providerId}</p>
-          <p>Model: {workload.modelId}</p>
-          <p>Requests/month: {workload.requestsPerMonth}</p>
-          <p>Task: {workload.taskType}</p>
-          <p>Quality: {workload.qualityRequirement}</p>
-
-          <button
-            type="button"
-            onClick={() => handleRemoveWorkload(index)}
-            >
-            Remove
-            </button>
-        </div>
-
-
-      ))}
-    </section>
-    
+  async function handleAnalyze() {
+    if (workloads.length === 0) return;
   
-    </main>
+    try {
+      setIsAnalyzing(true);
+      setAnalysisError("");
+  
+      const result = await createReport({
+        currency: "USD",
+        workloads,
+      });
+
+      console.log(result);
+      console.log(result?.report?.publicId);
+  
+      navigate(`/reports/${result.report.publicId}`);
+    } catch (err) {
+      setAnalysisError(
+        err instanceof Error ? err.message : "Failed to analyze workloads"
+      );
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7FAF8]">
+        <p className="text-sm font-medium text-slate-500">
+          Loading TokenWise...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7FAF8] px-5">
+        <p className="text-sm text-red-600">{error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F7FAF8] text-[#243B32]">
+
+      {/* Navbar */}
+      <header className="border-b border-slate-100 bg-white">
+        <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xl font-black text-white">
+              T
+            </div>
+
+            <div>
+              <h1 className="text-lg font-extrabold tracking-tight">
+                TokenWise
+              </h1>
+              <p className="text-[9px] font-semibold tracking-[0.2em] text-slate-400">
+                AI COST INTELLIGENCE
+              </p>
+            </div>
+          </div>
+
+          <span className="hidden text-xs font-medium text-slate-400 sm:block">
+            Smarter AI spending starts here.
+          </span>
+
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+
+        {/* Hero */}
+        <section className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-[#E8F5EC] px-6 py-8 sm:px-10 sm:py-10">
+
+          <div className="relative z-10 max-w-2xl">
+
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[10px] font-bold tracking-wider text-emerald-700">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              AI COST OPTIMIZATION
+            </span>
+
+            <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              Your AI spend,
+              <br />
+              <span className="text-emerald-700">
+                under control.
+              </span>
+            </h2>
+
+            <p className="mt-4 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+              Compare AI model costs, discover smarter alternatives
+              and optimize your monthly spending without compromising
+              on quality.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+            >
+              <span className="text-lg">+</span>
+              Add your workload
+            </button>
+
+            <p className="mt-3 text-xs text-slate-500">
+              Configure up to 20 workloads in one analysis.
+            </p>
+
+          </div>
+
+          {/* Decorative shapes */}
+          <div className="pointer-events-none absolute -right-12 -top-16 hidden h-64 w-64 rounded-full border-[35px] border-white/40 sm:block" />
+
+          <div className="pointer-events-none absolute -bottom-24 right-36 hidden h-52 w-52 rounded-full bg-[#CDEAD5]/60 sm:block" />
+
+        </section>
+
+        {/* Features */}
+        <section className="mt-8 grid gap-4 sm:grid-cols-3">
+
+          <div className="rounded-xl border border-blue-100 bg-[#EAF3FF] p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-lg">
+              ◈
+            </div>
+            <h3 className="mt-4 font-bold text-slate-800">
+              Compare models
+            </h3>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Explore costs across 6 AI providers and 17 models.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-pink-100 bg-[#FCEEF3] p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-lg">
+              ↗
+            </div>
+            <h3 className="mt-4 font-bold text-slate-800">
+              Find savings
+            </h3>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Identify opportunities to reduce your AI expenses.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-emerald-100 bg-[#E8F5EC] p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-lg">
+              ✓
+            </div>
+            <h3 className="mt-4 font-bold text-slate-800">
+              Quality-aware
+            </h3>
+            <p className="mt-2 text-xs leading-5 text-slate-500">
+              Discover alternatives based on your quality requirements.
+            </p>
+          </div>
+
+        </section>
+
+        {/* Workload list */}
+        <WorkloadList
+          workloads={workloads}
+          models={models}
+          onRemove={handleRemoveWorkload}
+          onAddClick={() => setIsModalOpen(true)}
+        />
+
+        {workloads.length > 0 && (
+          <div className="mt-8 flex flex-col items-end gap-3">
+            {analysisError && (
+              <p className="text-sm text-red-600">{analysisError}</p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleAnalyze}
+              disabled={isAnalyzing}
+              className="rounded-xl bg-emerald-600 px-7 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isAnalyzing ? "Analyzing..." : "Analyze Workloads →"}
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Workload modal */}
+      <WorkloadModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+      >
+       <WorkloadForm
+        key={formResetKey}
+        models={models}
+        existingWorkloadsCount={workloads.length}
+        onAddWorkload={handleAddWorkload}
+        onClose={() => setIsModalOpen(false)}
+      />
+      </WorkloadModal>
+
+      {/* Footer */}
+      <footer className="mt-12 border-t border-slate-100 bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-6 text-center sm:px-8">
+          <p className="text-xs text-slate-400">
+            © 2026 TokenWise. Make every token count.
+          </p>
+        </div>
+      </footer>
+
+    </div>
   );
 }
 
