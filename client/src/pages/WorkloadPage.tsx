@@ -10,6 +10,10 @@ import WorkloadModal from "../components/workload/WorkloadModal";
 import WorkloadForm from "../components/workload/WorkloadForm";
 import WorkloadList from "../components/workload/WorkloadList";
 
+import AIIntakeForm from "../components/workload/AIIntakeForm";
+import AIWorkloadReview from "../components/workload/AIWorkloadReview";
+import type { IntakeResult } from "../services/intake.service";
+
 function WorkloadPage() {
   const navigate = useNavigate();
 const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -20,6 +24,13 @@ const [analysisError, setAnalysisError] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formResetKey, setFormResetKey] = useState(0);
+
+  const [isAIIntakeOpen, setIsAIIntakeOpen] = useState(false);
+  const [isAIReviewOpen, setIsAIReviewOpen] = useState(false);
+  const [aiFormResetKey, setAiFormResetKey] = useState(0);
+  const [extractedResult, setExtractedResult] =
+  useState<IntakeResult | null>(null);
+
 
   // Restore previously saved workloads when the page loads.
   const [workloads, setWorkloads] = useState<WorkloadInput[]>(() => {
@@ -63,6 +74,19 @@ const [analysisError, setAnalysisError] = useState("");
   }
   function handleRemoveWorkload(index: number) {
     setWorkloads((prev) => prev.filter((_, i) => i !== index));
+  }
+  function handleAIExtract(result: IntakeResult) {
+    setExtractedResult(result);
+    setIsAIIntakeOpen(false);
+    setIsAIReviewOpen(true);
+  }
+  
+  function handleAddAIWorkloads(newWorkloads: WorkloadInput[]) {
+    setWorkloads((prev) => [...prev, ...newWorkloads]);
+    setFormResetKey((prev) => prev + newWorkloads.length);
+    setAiFormResetKey((prev) => prev + 1);
+    setIsAIReviewOpen(false);
+    setExtractedResult(null);
   }
 
   async function handleAnalyze() {
@@ -171,6 +195,16 @@ const [analysisError, setAnalysisError] = useState("");
               <span className="text-lg">+</span>
               Add your workload
             </button>
+            
+            <button
+              type="button"
+              onClick={() => setIsAIIntakeOpen(true)}
+              className="mt-3 inline-flex items-center gap-2 rounded-xl border border-emerald-700 bg-white px-6 py-3.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-50"
+            >
+              <span className="text-lg">✦</span>
+              Describe with AI
+            </button>
+
 
             <p className="mt-3 text-xs text-slate-500">
               Configure up to 20 workloads in one analysis.
@@ -265,6 +299,42 @@ const [analysisError, setAnalysisError] = useState("");
         onClose={() => setIsModalOpen(false)}
       />
       </WorkloadModal>
+
+
+      {/* AI Intake Modal */}
+      <WorkloadModal
+        isOpen={isAIIntakeOpen}
+        onClose={() => setIsAIIntakeOpen(false)}
+      >
+        <AIIntakeForm
+          key={aiFormResetKey}
+          onExtract={handleAIExtract}
+          onClose={() => setIsAIIntakeOpen(false)}
+        />
+      </WorkloadModal>
+
+      {/* AI Review Modal */}
+      <WorkloadModal
+        isOpen={isAIReviewOpen}
+        onClose={() => {
+          setIsAIReviewOpen(false);
+          setExtractedResult(null);
+        }}
+      >
+        {extractedResult && (
+          <AIWorkloadReview
+            extractedWorkloads={extractedResult.workloads}
+            missingInformation={extractedResult.missingInformation}
+            models={models}
+            onAddWorkloads={handleAddAIWorkloads}
+            onClose={() => {
+              setIsAIReviewOpen(false);
+              setExtractedResult(null);
+            }}
+          />
+        )}
+      </WorkloadModal>
+
 
       {/* Footer */}
       <footer className="mt-12 border-t border-slate-100 bg-white">

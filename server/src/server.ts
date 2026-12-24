@@ -10,7 +10,7 @@ import {
 
 import reportRoutes from "./routes/report.routes.js";
 import modelRoutes from "./routes/model.routes.js";
-
+import intakeRoutes from "./routes/intake.routes.js";
 
 
 const app = express();
@@ -24,7 +24,7 @@ app.use(express.json());
 app.use("/api/health", healthRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/models", modelRoutes);
-
+app.use("/api/intake", intakeRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
