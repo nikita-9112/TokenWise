@@ -3,10 +3,56 @@ import Groq from "groq-sdk";
 import { env } from "../config/env.js";
 import { getActiveModels } from "./model.service.js";
 import { aiIntakeResultSchema } from "../utils/intake.schema.js";
+import { getEncoding } from "js-tiktoken";
+
+import {
+  reserveGroqBudget,
+  settleGroqUsage,
+  releaseGroqBudget,
+  markGroqUsageUnresolved,
+} from "./groq-budget.service.js";
+
+import { GROQ_BUDGET } from "../config/groq-budget.js";
+
+
+const tokenizer = getEncoding("o200k_base");
 
 const groq = new Groq({
   apiKey: env.GROQ_API_KEY,
 });
+
+async function requestGroqCompletion(
+  systemPrompt: string,
+  description: string
+) {
+  return groq.chat.completions.create({
+    model: env.GROQ_MODEL,
+    temperature: 0,
+    max_completion_tokens: GROQ_BUDGET.maxCompletionTokens,
+    response_format: {
+      type: "json_object",
+    },
+    messages: [
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+      {
+        role: "user",
+        content: description,
+      },
+    ],
+  });
+}
+
+export function isDefiniteGroqApiRejection(
+  error: unknown
+): boolean {
+  return (
+    error instanceof Groq.APIError &&
+    [400, 401, 403, 404, 413, 422].includes(error.status)
+  );
+}
 
 export async function extractWorkload(description: string) {
   // Fetch the actual active model catalogue.
@@ -63,7 +109,7 @@ Return valid JSON only in this structure:
     {
       "providerId": null,
       "modelId": null,
-      "mentionedModelName": null
+      "mentionedModelName": null,
       "requestsPerMonth": null,
       "averageInputTokens": null,
       "averageOutputTokens": null,
@@ -77,23 +123,77 @@ Return valid JSON only in this structure:
 }
 `;
 
-  const completion = await groq.chat.completions.create({
-    model: env.GROQ_MODEL,
-    temperature: 0,
-    response_format: {
-      type: "json_object",
-    },
-    messages: [
-      {
-        role: "system",
-        content: systemPrompt,
-      },
-      {
-        role: "user",
-        content: description,
-      },
-    ],
-  });
+    const promptTokenCount =
+    tokenizer.encode(systemPrompt).length +
+    tokenizer.encode(description).length;
+
+    if (promptTokenCount > GROQ_BUDGET.maxPromptTokens) {
+    const error = new Error(
+      "Your workload description is too large for AI processing. Please shorten it or use manual entry."
+    ) as Error & { statusCode?: number };
+
+    error.statusCode = 400;
+    throw error;
+    }
+
+    const budgetReservation = await reserveGroqBudget();
+
+    let completion;
+
+  try {
+    completion = await requestGroqCompletion(systemPrompt, description);
+  } catch (error) {
+    
+    const isDefiniteApiRejection =
+  isDefiniteGroqApiRejection(error);
+
+    if (isDefiniteApiRejection) {
+      await releaseGroqBudget(
+        budgetReservation.usageDate,
+        budgetReservation.reservation
+      );
+    } else {
+      await markGroqUsageUnresolved(
+        budgetReservation.usageDate,
+        budgetReservation.reservation
+      );
+    }
+
+    throw error;
+  }
+
+  const promptTokens = completion.usage?.prompt_tokens;
+  const completionTokens = completion.usage?.completion_tokens;
+
+  if (
+    typeof promptTokens !== "number" ||
+    typeof completionTokens !== "number"
+  ) {
+    await markGroqUsageUnresolved(
+      budgetReservation.usageDate,
+      budgetReservation.reservation
+    );
+
+    throw new Error("Groq response did not include token usage");
+  }
+
+  try {
+    await settleGroqUsage(
+      budgetReservation.usageDate,
+      budgetReservation.reservation,
+      promptTokens,
+      completionTokens
+    );
+  } catch (error) {
+    console.error(
+      "Groq usage settlement failed. Reservation remains held.",
+      error
+    );
+
+    throw new Error(
+      "AI processing completed, but usage tracking failed. Please contact support before retrying."
+    );
+  }
 
   const content = completion.choices[0]?.message?.content;
 
