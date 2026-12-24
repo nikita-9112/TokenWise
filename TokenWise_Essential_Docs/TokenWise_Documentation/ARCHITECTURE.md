@@ -82,11 +82,11 @@ Do not expose an endpoint that lets an unauthenticated visitor trigger arbitrary
 ## 6. Data flow
 
 1. User enters manual workload data or plain-English text.
-2. For AI intake only, backend checks rate limit, input length and daily budget.
+2. For AI intake only, backend checks the IP-based rate limit, input length, token limit, and available daily Groq budget. It reserves the maximum estimated request cost before calling the provider.
 3. Backend sends a constrained prompt to the LLM.
-4. Backend validates structured output with Zod.
-5. Frontend shows extracted values and inference markers.
-6. User reviews and confirms values.
+4. On successful Groq response, backend records actual token usage and settles the reserved budget.
+5. On a definite API rejection, backend releases the reservation.
+6. On an uncertain failure, backend moves the reservation into unresolved usage to avoid incorrectly freeing budget.
 7. Backend validates confirmed workload again.
 8. Cost engine loads a versioned price/model catalogue and computes deterministic scenarios.
 9. User sees results.
@@ -95,15 +95,29 @@ Do not expose an endpoint that lets an unauthenticated visitor trigger arbitrary
 
 ## 7. Cost and latency controls
 
-- Keep the AI endpoint separate from cost calculation.
-- Limit request body size and intake character count.
-- Rate-limit by IP and apply a hard daily spend ceiling of $5.
+### AI intake controls
+- Keep the AI endpoint separate from deterministic cost calculation.
+- Apply IP-based rate limiting to AI intake and lead-related endpoints.
+- Limit AI intake descriptions to 2,000 characters.
+- Count prompt tokens using `js-tiktoken` before sending requests.
+- Enforce a maximum prompt token limit of 12,000 and maximum completion token limit of 2,048.
+- Apply an application-level estimated daily Groq spending cap of $1 USD.
+- Use atomic budget reservation before making a Groq API request.
+- Calculate actual usage from provider-reported prompt and completion tokens.
+- Release reservations for known API rejections.
+- Move reservations into unresolved usage when the API request outcome cannot be confirmed.
+- Track daily usage using the `Asia/Kolkata` timezone.
+- Block new AI intake requests when actual, reserved, and unresolved estimated usage reaches the daily limit.
+- Keep manual workload entry available when the AI budget is exhausted.
+
+**Important limitation:** The $1 limit is an application-level estimate based on configured token prices. It is not a guaranteed Groq account-level billing limit. Actual provider charges may differ.
+
+### General cost and reliability controls
 - Use timeouts and bounded retries; do not retry indefinitely.
-- Prefer a low-cost model suitable for extraction.
+- Prefer a low-cost model suitable for structured extraction.
 - Do not call the LLM again when a user edits already-extracted fields.
 - If AI is unavailable or the cap is reached, manual entry remains usable.
 - Cache only safe, non-sensitive catalogue data; do not cache private lead data publicly.
-
 ## 8. Scaling discussion: 10,000 reports/day
 
 Potential changes to evaluate:
@@ -117,8 +131,4 @@ Potential changes to evaluate:
 
 ## 9. Open decisions
 
-- Exact LLM provider/model for intake.
-- Exact deployment provider and free-tier limits.
-- Whether reports are stored indefinitely or have a retention policy.
-- Whether a report can be regenerated against updated prices.
-- Exact routing split and how easy requests are represented without per-request telemetry.
+- Groq with `openai/gpt-oss-20b` is implemented for AI intake. Revisit only if model quality, availability, or cost requires a change.

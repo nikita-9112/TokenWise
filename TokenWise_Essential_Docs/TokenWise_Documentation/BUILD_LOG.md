@@ -29,7 +29,7 @@ Use the exact assignment format for all six days.
 - Begin model catalogue and pricing preparation.
 
 ## Day 2 — 2026-12-22
-**Hours worked:** 13 hrs  
+**Hours worked:** 11 hrs  
 **Shipped today:**
 - Created and applied the initial PostgreSQL database migration with six tables: reports, workload_lines, model_catalogue, model_prices, quality_tiers, and leads.
 - Verified database relationships, foreign keys, indexes, and workload validation constraints.
@@ -64,7 +64,7 @@ Use the exact assignment format for all six days.
 
 ## Day 3 — 2026-12-23
 
-**Hours worked:** [Actual hours]
+**Hours worked:** 8 hrs
 
 **Shipped today:**
 
@@ -130,13 +130,75 @@ Use the exact assignment format for all six days.
 - Continue with the remaining MVP requirements.
 
 
-## Day 4 — YYYY-MM-DD
-**Hours worked:** 0  
-**Shipped today:**  
-**Learned:**  
-**Stuck on:**  
-**Tomorrow:**  
+## Day 4 — 2026-12-24
 
+**Hours worked:** 10 hrs
+
+**Shipped today:**
+
+### Frontend
+- Completed the multi-workload input workflow with provider and model selection.
+- Implemented workload validation, add/remove functionality, and LocalStorage persistence.
+- Built the consolidated report overview and individual workload detail views.
+- Integrated Recharts for cost comparison and optimization visualization.
+- Added navigation between consolidated and individual workload reports.
+- Implemented AI workload intake and review interfaces.
+- Added editable AI-extracted workload information and missing-information feedback.
+- Verified manual and AI-assisted workload entry, including multiple workloads.
+
+### AI Intake and Security
+- Integrated Groq API using `openai/gpt-oss-20b` for plain-English workload extraction.
+- Added structured JSON output validation using Zod.
+- Implemented request rate limiting and a maximum input length of 2,000 characters.
+- Implemented an estimated $1/day application-level Groq spending cap.
+- Added token counting using `js-tiktoken`.
+- Implemented atomic budget reservation, actual usage settlement, reservation release, and unresolved usage tracking.
+- Added India-timezone-based daily usage tracking using `Asia/Kolkata`.
+- Verified successful AI requests against actual PostgreSQL usage records.
+- Added tests for budget calculations, database operations, and API failure classification.
+
+### Lead Capture and Email
+- Implemented lead capture with email, optional company name, role, and monthly spend band.
+- Added database persistence and duplicate lead protection.
+- Integrated Resend for transactional report-link emails.
+- Added a retry mechanism for failed report email delivery without creating duplicate leads.
+- Implemented rate limiting for lead submission and email retry endpoints.
+- Tested successful email delivery, intentional email failure, and successful retry.
+- Verified and documented Resend Free plan limitations using official documentation on 24 December 2026:
+  - 3,000 emails/month and 100 emails/day.
+  - Testing sender restricted to the Resend account owner's email address.
+  - Custom domain verification required for production email delivery.
+  - 3 verified domains, 3 inboxes, 10,000 automation runs/month, and 30-day data retention.
+
+### Public Reports
+- Completed public report retrieval using unique report IDs.
+- Sanitized public report responses to exclude email and company information.
+- Verified that public reports expose workload details, cost calculations, savings, and model recommendations without exposing lead PII.
+
+### Testing and Git
+- Verified frontend and backend TypeScript builds.
+- Completed end-to-end testing of workload creation, AI intake, report retrieval, lead capture, and email delivery.
+- Added Groq budget and failure-classification tests.
+- Latest automated test result: **60 tests passed**.
+- Committed Groq daily budget implementation.
+
+**Learned:**
+- How to implement token-based application-level API spending controls.
+- How to handle budget reservations and uncertain API failures safely.
+- How to integrate transactional email delivery and retry handling.
+- How to separate public report data from private lead information.
+- How to build multi-workload report visualizations and AI-assisted review workflows.
+
+**Stuck on:**
+- Groq's application-level spending estimate is not a guaranteed provider-level billing limit.
+- Resend's testing sender has recipient restrictions; production email delivery requires a verified domain.
+- Dynamic Open Graph image generation and final deployment work remain pending.
+
+**Tomorrow:**
+- Implement dynamic Open Graph images and social-sharing metadata.
+- Complete the remaining documentation and assignment checklist.
+- Verify current provider pricing and external service limitations.
+- Prepare production deployment and perform final end-to-end testing.
 ## Day 5 — YYYY-MM-DD
 **Hours worked:** 0  
 **Shipped today:**  

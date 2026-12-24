@@ -10,14 +10,14 @@ Use this as the final submission audit. The assignment says missing items can ca
 
 ## Required root-level engineering files
 - [ ] `README.md` — 2–3 sentence summary, 3+ screenshots, demo video, quick start, env vars, 5 decisions, deployed URL
-- [ ] `ARCHITECTURE.md` — system diagram, data flow, stack rationale, LLM cost/latency bounds, 10,000 reports/day discussion
+- [x] `ARCHITECTURE.md` — system diagram, data flow, stack rationale, LLM cost/latency bounds, 10,000 reports/day discussion
 - [ ] `BUILD_LOG.md` — six dated entries, exact required format
 - [ ] `RETRO.md` — all five questions, 150–400 words each
 - [ ] `TESTS.md` — all automated tests, file names, coverage and run command; minimum 8 tests
 - [ ] `.github/workflows/ci.yml` — lint, type-check and tests on every push to `main`; latest commit green
-- [ ] `PRICING_SOURCES.md` — every engine price, official URL and checked date
-- [ ] `MODEL_TIERS.md` — quality tiers per task type, evidence for each placement and judgment notes
-- [ ] `PROMPTS.md` — full prompts, output schema, rationale and failed experiments
+- [x] `PRICING_SOURCES.md` — every engine price, official URL and checked date
+- [x] `MODEL_TIERS.md` — quality tiers per task type, evidence for each placement and judgment notes
+- [x] `PROMPTS.md` — full prompts, output schema, rationale and failed experiments
 
 ## Required entrepreneurial files
 - [ ] `GTM.md` — 300–700 words, exact target user and first 100 users plan
@@ -27,17 +27,17 @@ Use this as the final submission audit. The assignment says missing items can ca
 - [ ] `METRICS.md` — 200–500 words, North Star, three input metrics, instrumentation and change threshold
 
 ## MVP feature audit
-- [ ] Workload input: six providers, three model sizes per provider, all required fields, multiple lines, persistence
-- [ ] Plain-English intake: structured output, schema validation, review/edit, inferred markers, manual fallback
-- [ ] Cost engine: baseline, downgrade, caching, batch, routing, 20% committed-capacity assumption, no double-counting
-- [ ] Results: headline totals, per-line explanation, top-three options, lever chart, high/low savings behavior
-- [ ] Lead capture: email and optional fields, real database, transactional email, rate limits, max input and $5/day LLM cap
-- [ ] Shareable URL: unique public ID, PII excluded, dynamic OG image and Twitter/X tags
+- [x] Workload input: six providers, model catalogue, all required workload fields, multiple lines, LocalStorage persistence. **Note:** DeepSeek currently has two native API models; the other five providers have three each.
+- [x] Plain-English intake: Groq structured output, Zod validation, review/edit, missing-information feedback and manual fallback.
+- [ ] Cost engine: baseline, downgrade, caching, batch, routing, committed-capacity assumption and no double-counting. **Routing savings are not yet implemented.**
+- [x] Results: headline totals, per-workload breakdown, top-three recommendations, cost comparison and optimization savings visualizations.
+- [x] Lead capture: email and optional fields, Neon database, Resend transactional email, rate limits, maximum AI input length and $1/day estimated application-level Groq spend cap.
+- [ ] Shareable URL: unique public ID and PII exclusion implemented; dynamic OG image and Twitter/X metadata pending.
 
 ## Engineering and quality
-- [ ] At least 8 automated tests
-- [ ] At least 5 cost-engine tests, including no-double-counting
-- [ ] At least 2 LLM-output validation tests
+- [x] At least 8 automated tests
+- [x] At least 5 cost-engine tests, including no-double-counting
+- [x] At least 2 LLM-output validation tests
 - [ ] Commits on at least 5 distinct calendar days within the 6-day window
 - [ ] Meaningful Conventional Commit messages preferred
 - [ ] No secrets in Git history or client bundle
