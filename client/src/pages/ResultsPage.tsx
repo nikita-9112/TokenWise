@@ -13,12 +13,16 @@ import OptimizationBreakdown from "../components/results/OptimizationBreakdown";
 import CostComparisonChart from "../components/results/CostComparisonChart";
 import OptimizationSavingsChart from "../components/results/OptimizationSavingsChart";
 
+import LeadCaptureModal from "../components/results/LeadCaptureModal";
+
 function ResultsPage() {
   const { publicId } = useParams<{ publicId: string }>();
 
   const [report, setReport] = useState<PublicReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
+
   const [selectedWorkloadIndex, setSelectedWorkloadIndex] =
     useState<number | null>(null);
 
@@ -302,6 +306,31 @@ function ResultsPage() {
               </p>
             )}
           </>
+        )}
+
+        <section className="mt-14 rounded-2xl border border-emerald-100 bg-white p-6 text-center shadow-sm sm:p-8">
+          <h2 className="text-xl font-bold text-slate-900">
+            Want to stay updated?
+          </h2>
+
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">
+            Share your details to receive updates about your AI cost analysis.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setIsLeadModalOpen(true)}
+            className="mt-5 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
+          >
+            Get Report Updates
+          </button>
+        </section>
+
+        {isLeadModalOpen && (
+          <LeadCaptureModal
+            publicId={report.publicId}
+            onClose={() => setIsLeadModalOpen(false)}
+          />
         )}
       </main>
     </div>
