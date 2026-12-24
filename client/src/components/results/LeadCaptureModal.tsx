@@ -2,6 +2,7 @@
 import { useState } from "react";
 import {
   submitLead,
+  resendLeadEmail,
   type CreateLeadInput,
 } from "../../services/lead.service";
 
@@ -15,6 +16,7 @@ function LeadCaptureModal({
   onClose,
 }: LeadCaptureModalProps) {
   const [email, setEmail] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [role, setRole] = useState("");
   const [monthlySpendBand, setMonthlySpendBand] =
@@ -25,13 +27,16 @@ function LeadCaptureModal({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendError, setResendError] = useState("");
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      await submitLead({
+      const result = await submitLead({
         publicId,
         email: email.trim(),
         companyName: companyName.trim() || undefined,
@@ -39,7 +44,8 @@ function LeadCaptureModal({
         monthlySpendBand: monthlySpendBand || undefined,
         consentToContact,
       });
-
+      
+      setEmailSent(result.emailSent);
       setSuccess(true);
     } catch (err) {
       setError(
@@ -47,6 +53,28 @@ function LeadCaptureModal({
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendEmail() {
+    setResendLoading(true);
+    setResendError("");
+  
+    try {
+      const result = await resendLeadEmail({
+        publicId,
+        email: email.trim(),
+      });
+  
+      setEmailSent(result.emailSent);
+    } catch (err) {
+      setResendError(
+        err instanceof Error
+          ? err.message
+          : "Unable to resend email. Please try again."
+      );
+    } finally {
+      setResendLoading(false);
     }
   }
 
@@ -69,22 +97,51 @@ function LeadCaptureModal({
         </button>
 
         {success ? (
-          <div className="py-8 text-center">
-            <div className="text-4xl">✓</div>
-            <h2 className="mt-4 text-xl font-bold text-slate-900">
-              Details submitted!
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Thank you for sharing your details.
-            </p>
+        <div className="py-8 text-center">
+        <div className="text-4xl">
+          {emailSent ? "✓" : "✉"}
+        </div>
+      
+        <h2 className="mt-4 text-xl font-bold text-slate-900">
+          {emailSent
+            ? "Your report link has been sent!"
+            : "Details saved successfully!"}
+        </h2>
+      
+        <p className="mt-2 text-sm text-slate-500">
+          {emailSent
+            ? `We've sent your report link to ${email}. Please check your inbox.`
+            : "Your details are saved, but we couldn't send the report email."}
+        </p>
+      
+        {!emailSent && (
+          <div className="mt-6">
+            {resendError && (
+              <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                {resendError}
+              </p>
+            )}
+      
             <button
               type="button"
-              onClick={onClose}
-              className="mt-6 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+              onClick={handleResendEmail}
+              disabled={resendLoading}
+              className="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Close
+              {resendLoading ? "Sending..." : "Resend Report Email"}
             </button>
           </div>
+        )}
+      
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={resendLoading}
+          className="mt-4 rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Close
+        </button>
+      </div>
         ) : (
           <>
             <h2 className="text-xl font-bold text-slate-900">

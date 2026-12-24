@@ -64,3 +64,27 @@ export async function createLead(input: CreateLeadInput) {
     throw error;
   }
 }
+
+
+
+export async function findLeadByPublicIdAndEmail(
+  publicId: string,
+  email: string
+) {
+  const result = await pool.query(
+    `SELECT
+       l.id,
+       l.email,
+       l.created_at
+     FROM leads l
+     INNER JOIN reports r
+       ON r.id = l.report_id
+     WHERE r.public_id = $1
+       AND r.is_public = TRUE
+       AND LOWER(TRIM(l.email)) = LOWER(TRIM($2))
+     LIMIT 1`,
+    [publicId, email]
+  );
+
+  return result.rows[0] ?? null;
+}

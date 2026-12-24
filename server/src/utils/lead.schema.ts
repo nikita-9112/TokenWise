@@ -24,3 +24,15 @@ export const createLeadSchema = z.object({
 });
 
 export type CreateLeadRequest = z.infer<typeof createLeadSchema>;
+
+
+
+export const resendLeadEmailSchema = z.object({
+  publicId: z.string().regex(/^[a-f0-9]{32}$/, "Invalid report ID"),
+
+  email: z.string().trim().email("Please enter a valid email").max(254),
+});
+
+export type ResendLeadEmailRequest = z.infer<
+  typeof resendLeadEmailSchema
+>;

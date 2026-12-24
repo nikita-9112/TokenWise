@@ -15,6 +15,7 @@ export interface CreateLeadInput {
   consentToContact: boolean;
 }
 
+
 interface CreateLeadResponse {
   success: boolean;
   message: string;
@@ -24,12 +25,40 @@ interface CreateLeadResponse {
       email: string;
       created_at: string;
     };
+    emailSent: boolean;
   };
 }
+
 
 export async function submitLead(input: CreateLeadInput) {
   const response = await apiRequest<CreateLeadResponse>(
     "/leads",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  );
+
+  return response.data;
+}
+
+
+
+
+interface ResendLeadEmailResponse {
+  success: boolean;
+  message: string;
+  data: {
+    emailSent: boolean;
+  };
+}
+
+export async function resendLeadEmail(input: {
+  publicId: string;
+  email: string;
+}) {
+  const response = await apiRequest<ResendLeadEmailResponse>(
+    "/leads/resend",
     {
       method: "POST",
       body: JSON.stringify(input),
