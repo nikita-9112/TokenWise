@@ -22,3 +22,9 @@ export async function apiRequest<T>(
 
   return data;
 }
+
+export function getShareUrl(publicId: string): string {
+  const backendUrl = API_BASE_URL.replace(/\/api\/?$/, "");
+
+  return `${backendUrl}/share/${encodeURIComponent(publicId)}`;
+}

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   fetchReport,
   type PublicReport,
@@ -14,14 +14,31 @@ import CostComparisonChart from "../components/results/CostComparisonChart";
 import OptimizationSavingsChart from "../components/results/OptimizationSavingsChart";
 
 import LeadCaptureModal from "../components/results/LeadCaptureModal";
+import { getShareUrl } from "../services/api";
 
 function ResultsPage() {
   const { publicId } = useParams<{ publicId: string }>();
+  const [searchParams] = useSearchParams();
 
+const isSharedVisitor = searchParams.get("shared") === "true";
   const [report, setReport] = useState<PublicReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
+
+
+  const handleShare = async () => {
+    if (!publicId) return;
+  
+    const shareUrl = getShareUrl(publicId);
+  
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      alert("Shareable report link copied!");
+    } catch {
+      alert(`Copy this link: ${shareUrl}`);
+    }
+  };
 
   const [selectedWorkloadIndex, setSelectedWorkloadIndex] =
     useState<number | null>(null);
@@ -115,18 +132,38 @@ function ResultsPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-        <div className="mb-8">
-          <p className="text-xs font-bold tracking-widest text-emerald-700">
-            COST ANALYSIS REPORT
-          </p>
+        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-bold tracking-widest text-emerald-700">
+              COST ANALYSIS REPORT
+            </p>
 
-          <h1 className="mt-2 text-3xl font-extrabold">
-            Your AI spending analysis
-          </h1>
+            <h1 className="mt-2 text-3xl font-extrabold">
+              Your AI spending analysis
+            </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
-            Report ID: {report.publicId}
-          </p>
+            <p className="mt-2 text-sm text-slate-500">
+              Report ID: {report.publicId}
+            </p>
+          </div>
+
+          {!isSharedVisitor ? (
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+              <span>↗</span>
+              Share Report
+            </button>
+          ) : (
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+              Create Your Own AI Cost Report →
+            </Link>
+          )}
         </div>
 
         {/* CONSOLIDATED REPORT */}

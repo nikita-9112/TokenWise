@@ -12,6 +12,7 @@ import reportRoutes from "./routes/report.routes.js";
 import modelRoutes from "./routes/model.routes.js";
 import intakeRoutes from "./routes/intake.routes.js";
 import leadRoutes from "./routes/lead.routes.js";
+import reportPreviewRoutes from "./routes/report-preview.routes.js";
 
 const app = express();
 const PORT = env.PORT || 5000;
@@ -23,6 +24,7 @@ app.use(express.json());
 
 app.use("/api/health", healthRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/share", reportPreviewRoutes);
 app.use("/api/models", modelRoutes);
 app.use("/api/intake", intakeRoutes);
 app.use("/api/leads", leadRoutes);
