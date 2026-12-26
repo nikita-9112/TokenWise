@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from "express";
 import {
   createReport,
@@ -19,7 +20,6 @@ export async function createReportController(
 
     const estimations: Array<Record<string, unknown>> = [];
     const assumptions = optimizationAssumptionsSchema.parse({});
-  
 
     for (let i = 0; i < input.workloads.length; i++) {
       const workload = input.workloads[i];
@@ -37,6 +37,7 @@ export async function createReportController(
     }
 
     const report = await createReport(input, estimations);
+
     return sendSuccess(
       res,
       "Report created successfully",
@@ -65,6 +66,7 @@ export async function getReportController(
         message: "Invalid report ID",
       });
     }
+
     const report = await getReportByPublicId(publicId);
 
     if (!report) {
@@ -94,16 +96,16 @@ export async function getReportController(
     const publicResultSnapshot = report.result_snapshot.map(
       (estimation: any) => ({
         workloadIndex: estimation.workloadIndex,
-    
+
         selectedModel: {
           modelId: estimation.selectedModel.modelId,
           providerId: estimation.selectedModel.providerId,
           displayName: estimation.selectedModel.displayName,
         },
-    
+
         costResult: estimation.costResult,
-    
-        recommendations: estimation.recommendations.map(
+
+        recommendations: (estimation.recommendations ?? []).map(
           (recommendation: any) => ({
             modelId: recommendation.modelId,
             providerId: recommendation.providerId,
@@ -111,6 +113,10 @@ export async function getReportController(
             estimatedMonthlyCost: recommendation.estimatedMonthlyCost,
             inputCost: recommendation.inputCost,
             outputCost: recommendation.outputCost,
+            inputPricePerMillion:
+              recommendation.inputPricePerMillion,
+            outputPricePerMillion:
+              recommendation.outputPricePerMillion,
             suitabilityStatus: recommendation.suitabilityStatus,
             provisionalQualityFit: recommendation.provisionalQualityFit,
             evidenceType: recommendation.evidenceType,
@@ -120,6 +126,35 @@ export async function getReportController(
               recommendation.isExperimentallyValidated,
           })
         ),
+
+        modelDowngrade: estimation.modelDowngrade
+          ? {
+              modelId: estimation.modelDowngrade.modelId,
+              providerId: estimation.modelDowngrade.providerId,
+              displayName: estimation.modelDowngrade.displayName,
+              estimatedMonthlyCost:
+                estimation.modelDowngrade.estimatedMonthlyCost,
+              inputCost: estimation.modelDowngrade.inputCost,
+              outputCost: estimation.modelDowngrade.outputCost,
+              inputPricePerMillion:
+                estimation.modelDowngrade.inputPricePerMillion,
+              outputPricePerMillion:
+                estimation.modelDowngrade.outputPricePerMillion,
+              potentialMonthlySavings:
+                estimation.modelDowngrade.potentialMonthlySavings,
+              potentialAnnualizedSavings:
+                estimation.modelDowngrade.potentialAnnualizedSavings,
+              suitabilityStatus:
+                estimation.modelDowngrade.suitabilityStatus,
+              provisionalQualityFit:
+                estimation.modelDowngrade.provisionalQualityFit,
+              evidenceType: estimation.modelDowngrade.evidenceType,
+              evidenceUrl: estimation.modelDowngrade.evidenceUrl,
+              rationale: estimation.modelDowngrade.rationale,
+              isExperimentallyValidated:
+                estimation.modelDowngrade.isExperimentallyValidated,
+            }
+          : null,
       })
     );
 

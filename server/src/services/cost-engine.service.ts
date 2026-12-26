@@ -1,5 +1,5 @@
 
-import {Decimal} from "decimal.js";
+import { Decimal } from "decimal.js";
 import type {
   WorkloadInput,
   ModelPricing,
@@ -11,6 +11,9 @@ import type {
   DatabaseCostEstimationResult,
   QualityRequirement,
   ModelRecommendation,
+  ModelDowngradeRecommendation,
+  RoutingRecommendation,
+  RoutingResult,
 } from "../types/cost-engine.types.js";
 
 import {
@@ -35,7 +38,6 @@ export function calculateBaselineCost(
   workload: WorkloadInput,
   pricing: ModelPricing
 ): CostBreakdown {
-
   const validatedWorkload = costEngineInputSchema.safeParse(workload);
   const validatedPricing = modelPricingSchema.safeParse(pricing);
 
@@ -46,29 +48,29 @@ export function calculateBaselineCost(
   if (!validatedPricing.success) {
     throw new Error("Invalid model pricing for cost calculation");
   }
+
   const requests = new Decimal(validatedWorkload.data.requestsPerMonth);
 
-  //  totalInputToken in a month
+  // Total input tokens per month.
   const monthlyInputTokens = requests.times(
     validatedWorkload.data.averageInputTokens
   );
 
-  //  totalOutputToken in a month
+  // Total output tokens per month.
   const monthlyOutputTokens = requests.times(
     validatedWorkload.data.averageOutputTokens
   );
 
-  // input token cost = (monthlyInputTokens / 1 million )* modelInputTokenPrice
+  // Input token cost.
   const inputCost = monthlyInputTokens
     .dividedBy(MILLION)
     .times(validatedPricing.data.inputPricePerMillion);
 
-     // output token cost = (monthlyOutputTokens / 1 million )* modelOutputTokenPrice
+  // Output token cost.
   const outputCost = monthlyOutputTokens
     .dividedBy(MILLION)
     .times(validatedPricing.data.outputPricePerMillion);
 
-    // sum of inputcost + outputcost
   const totalCost = inputCost.plus(outputCost);
 
   return {
@@ -115,7 +117,7 @@ export async function recommendModels(
   workload: WorkloadInput,
   currentModelId: string
 ): Promise<ModelRecommendation[]> {
-  // Validate the workload before querying the database.
+  // Validate workload before querying the database.
   const validation = costEngineInputSchema.safeParse(workload);
 
   if (!validation.success) {
@@ -125,7 +127,7 @@ export async function recommendModels(
   // Retrieve documented candidates for this workload type.
   const candidates = await getSuitableModels(workload.taskType);
 
-  // Do not include the currently selected model as an alternative.
+  // Exclude the currently selected model and quality-ineligible candidates.
   const alternatives = candidates.filter(
     (
       candidate
@@ -141,7 +143,7 @@ export async function recommendModels(
     return [];
   }
 
-  // Retrieve pricing for the candidate models.
+  // Retrieve pricing for candidate models.
   const pricingRecords = await getModelPricing(
     alternatives.map((candidate) => candidate.modelId)
   );
@@ -150,9 +152,9 @@ export async function recommendModels(
     pricingRecords.map((pricing) => [pricing.modelId, pricing])
   );
 
-  // Calculate the monthly cost of each candidate.
   const recommendations: ModelRecommendation[] = [];
 
+  // Calculate the monthly cost of each candidate.
   for (const candidate of alternatives) {
     const pricing = pricingMap.get(candidate.modelId);
 
@@ -172,6 +174,10 @@ export async function recommendModels(
       inputCost: cost.inputCost,
       outputCost: cost.outputCost,
 
+      // Preserve unit pricing for future optimization calculations.
+      inputPricePerMillion: pricing.inputPricePerMillion,
+      outputPricePerMillion: pricing.outputPricePerMillion,
+
       suitabilityStatus: "provisional",
       provisionalQualityFit: candidate.provisionalQualityFit,
       evidenceType: candidate.evidenceType,
@@ -190,13 +196,11 @@ export async function recommendModels(
   return recommendations.slice(0, 3);
 }
 
-
 export function calculatePromptCachingSavings(
   workload: WorkloadInput,
   pricing: ModelPricing,
   assumptions: OptimizationAssumptions
 ): DecimalValue {
-  // Validate all inputs before calculating savings.
   const workloadValidation = costEngineInputSchema.safeParse(workload);
   const pricingValidation = modelPricingSchema.safeParse(pricing);
   const assumptionsValidation =
@@ -210,7 +214,6 @@ export function calculatePromptCachingSavings(
     throw new Error("Invalid input for prompt caching calculation");
   }
 
-  // Use validated data, including schema defaults.
   const validatedWorkload = workloadValidation.data;
   const validatedPricing = pricingValidation.data;
   const validatedAssumptions = assumptionsValidation.data;
@@ -224,7 +227,6 @@ export function calculatePromptCachingSavings(
     validatedWorkload.requestsPerMonth
   ).times(validatedWorkload.averageInputTokens);
 
-  // Calculate tokens that actually receive cache hits.
   // Exclude batch-eligible traffic to prevent double-counting.
   const nonBatchShare = new Decimal(100).minus(
     validatedWorkload.batchEligibleShare
@@ -255,7 +257,6 @@ export function calculateBatchPricingSavings(
   workload: WorkloadInput,
   pricing: ModelPricing
 ): DecimalValue {
-  // Batch optimization requires both verified batch prices.
   if (
     pricing.batchInputPricePerMillion === undefined ||
     pricing.batchOutputPricePerMillion === undefined
@@ -263,7 +264,6 @@ export function calculateBatchPricingSavings(
     return new Decimal(0);
   }
 
-  // Validate workload and pricing.
   const workloadValidation = costEngineInputSchema.safeParse(workload);
   const pricingValidation = modelPricingSchema.safeParse(pricing);
 
@@ -281,7 +281,6 @@ export function calculateBatchPricingSavings(
     return new Decimal(0);
   }
 
-  // Calculate monthly token volumes.
   const monthlyInputTokens = new Decimal(
     validatedWorkload.requestsPerMonth
   ).times(validatedWorkload.averageInputTokens);
@@ -290,7 +289,6 @@ export function calculateBatchPricingSavings(
     validatedWorkload.requestsPerMonth
   ).times(validatedWorkload.averageOutputTokens);
 
-  // Only the explicitly eligible percentage receives batch pricing.
   const eligibleInputTokens = monthlyInputTokens
     .times(validatedWorkload.batchEligibleShare)
     .dividedBy(100);
@@ -299,7 +297,6 @@ export function calculateBatchPricingSavings(
     .times(validatedWorkload.batchEligibleShare)
     .dividedBy(100);
 
-  // Calculate price differences.
   const inputPriceDifference =
     validatedPricing.inputPricePerMillion.minus(
       validatedPricing.batchInputPricePerMillion
@@ -310,7 +307,6 @@ export function calculateBatchPricingSavings(
       validatedPricing.batchOutputPricePerMillion
     );
 
-  // Negative savings are never counted.
   const inputSavings = inputPriceDifference.greaterThan(0)
     ? eligibleInputTokens.dividedBy(MILLION).times(inputPriceDifference)
     : new Decimal(0);
@@ -333,15 +329,18 @@ export function calculateCommittedCapacitySavings(
     throw new Error("Invalid assumptions for committed capacity calculation");
   }
 
-  if (!Decimal.isDecimal(baselineCost) ||
-      !baselineCost.isFinite() ||
-      baselineCost.isNegative()) {
-    throw new Error("Invalid baseline cost for committed capacity calculation");
+  if (
+    !Decimal.isDecimal(baselineCost) ||
+    !baselineCost.isFinite() ||
+    baselineCost.isNegative()
+  ) {
+    throw new Error(
+      "Invalid baseline cost for committed capacity calculation"
+    );
   }
 
   const validatedAssumptions = assumptionsValidation.data;
 
-  // Only the explicitly eligible share receives the discount.
   const eligibleSpend = baselineCost
     .times(validatedAssumptions.committedCapacityEligibleShare)
     .dividedBy(100);
@@ -358,15 +357,15 @@ export function calculateCostEngineResult(
   pricing: ModelPricing,
   assumptions: OptimizationAssumptions
 ): CostEngineResult {
-
   const assumptionsValidation =
-  optimizationAssumptionsSchema.safeParse(assumptions);
+    optimizationAssumptionsSchema.safeParse(assumptions);
 
-if (!assumptionsValidation.success) {
-  throw new Error("Invalid optimization assumptions");
-}
+  if (!assumptionsValidation.success) {
+    throw new Error("Invalid optimization assumptions");
+  }
 
-const validatedAssumptions = assumptionsValidation.data;
+  const validatedAssumptions = assumptionsValidation.data;
+
   // 1. Calculate original monthly cost.
   const baseline = calculateBaselineCost(workload, pricing);
 
@@ -374,23 +373,22 @@ const validatedAssumptions = assumptionsValidation.data;
   const cachingSavings = calculatePromptCachingSavings(
     workload,
     pricing,
-    validatedAssumptions 
-
+    validatedAssumptions
   );
 
   // 3. Calculate batch pricing savings.
   const batchSavings = calculateBatchPricingSavings(workload, pricing);
 
-  // 4. Calculate the remaining cost after token-level optimizations.
+  // 4. Calculate remaining cost after token-level optimizations.
   const remainingAfterTokenOptimizations = Decimal.max(
     new Decimal(0),
     baseline.totalCost.minus(cachingSavings).minus(batchSavings)
   );
 
-  // 5. Apply committed-capacity savings to the remaining spend.
+  // 5. Apply committed-capacity savings to remaining spend.
   const committedCapacitySavings = calculateCommittedCapacitySavings(
     remainingAfterTokenOptimizations,
-    assumptions
+    validatedAssumptions
   );
 
   // 6. Calculate final optimized cost.
@@ -403,7 +401,7 @@ const validatedAssumptions = assumptionsValidation.data;
   const monthlySavings = baseline.totalCost.minus(optimizedCost);
   const annualizedSavings = monthlySavings.times(12);
 
-  // 8. Record only optimizations that produce actual savings.
+  // 8. Record optimizations that produce actual savings.
   const contributions: OptimizationContribution[] = [];
 
   if (cachingSavings.greaterThan(0)) {
@@ -437,15 +435,103 @@ const validatedAssumptions = assumptionsValidation.data;
     annualizedSavings,
     contributions,
     assumptions: [
-      `Cache hit rate: ${assumptions.cacheHitRate}%`,
+      `Cache hit rate: ${validatedAssumptions.cacheHitRate}%`,
       `Batch-eligible traffic: ${workload.batchEligibleShare}%`,
-      `Committed-capacity eligible spend: ${assumptions.committedCapacityEligibleShare}%`,
-      `Committed-capacity discount: ${assumptions.committedCapacityDiscount}%`,
-      "Model downgrade and routing savings are not included in this calculation.",
+      `Committed-capacity eligible spend: ${validatedAssumptions.committedCapacityEligibleShare}%`,
+      `Committed-capacity discount: ${validatedAssumptions.committedCapacityDiscount}%`,
+      "Model downgrade savings are shown separately as potential savings.",
+      "Routing savings are not included in this calculation.",
     ],
   };
 }
+function calculateRoutingResult(
+  workload: WorkloadInput,
+  selectedPricing: ModelPricing,
+  assumptions: OptimizationAssumptions,
+  recommendations: ModelRecommendation[]
+): RoutingResult {
+  const validation =
+    optimizationAssumptionsSchema.safeParse(assumptions);
 
+  if (!validation.success) {
+    throw new Error("Invalid assumptions for routing calculation");
+  }
+
+  const selectedBaseline = calculateBaselineCost(
+    workload,
+    selectedPricing
+  );
+
+  const selectedMonthlyCost = selectedBaseline.totalCost;
+  const cheapestAlternative = recommendations[0];
+
+  const requestedShare = new Decimal(validation.data.routingShare);
+
+  const shouldRoute =
+    cheapestAlternative !== undefined &&
+    requestedShare.greaterThan(0) &&
+    cheapestAlternative.estimatedMonthlyCost.lessThan(
+      selectedMonthlyCost
+    );
+
+  const routingShare = shouldRoute
+    ? requestedShare
+    : new Decimal(0);
+
+  const selectedModelTrafficShare = new Decimal(100).minus(
+    routingShare
+  );
+
+  const selectedModelMonthlyCost = selectedMonthlyCost
+    .times(selectedModelTrafficShare)
+    .dividedBy(100);
+
+  const routedAlternativesMonthlyCost = shouldRoute
+    ? cheapestAlternative.estimatedMonthlyCost
+        .times(routingShare)
+        .dividedBy(100)
+    : new Decimal(0);
+
+  const blendedMonthlyCost = selectedModelMonthlyCost.plus(
+    routedAlternativesMonthlyCost
+  );
+
+  const potentialMonthlySavings = Decimal.max(
+    new Decimal(0),
+    selectedMonthlyCost.minus(blendedMonthlyCost)
+  );
+
+  const routingRecommendations: RoutingRecommendation[] =
+    shouldRoute && cheapestAlternative
+      ? [
+          {
+            modelId: cheapestAlternative.modelId,
+            providerId: cheapestAlternative.providerId,
+            displayName: cheapestAlternative.displayName,
+            routedTrafficShare: routingShare,
+            estimatedRoutedMonthlyCost:
+              routedAlternativesMonthlyCost,
+            provisionalQualityFit:
+              cheapestAlternative.provisionalQualityFit,
+            evidenceType: cheapestAlternative.evidenceType,
+            rationale: cheapestAlternative.rationale,
+            evidenceUrl: cheapestAlternative.evidenceUrl,
+            isExperimentallyValidated: false,
+          },
+        ]
+      : [];
+
+  return {
+    routingShare,
+    selectedModelTrafficShare,
+    selectedModelMonthlyCost,
+    routedAlternativesMonthlyCost,
+    blendedMonthlyCost,
+    potentialMonthlySavings,
+    potentialAnnualizedSavings: potentialMonthlySavings.times(12),
+    recommendations: routingRecommendations,
+  };
+}
 export async function estimateWorkloadCost(
   workload: WorkloadInput,
   selectedModelId: string,
@@ -471,20 +557,97 @@ export async function estimateWorkloadCost(
     );
   }
 
-  // 3. Calculate baseline and optimized costs.
-  const costResult = calculateCostEngineResult(
+  // 3. Calculate selected model baseline and optimized costs.
+  const baseCostResult = calculateCostEngineResult(
     validatedWorkload,
     selectedPricing,
     assumptions
   );
 
-  // 4. Fetch alternative model recommendations.
+  // 4. Fetch quality-eligible alternative model recommendations.
   const recommendations = await recommendModels(
     validatedWorkload,
     selectedModelId
   );
 
-  // 5. Return the complete estimation result.
+  // Calculate traffic routing using the cheapest eligible alternative.
+const routing = calculateRoutingResult(
+  validatedWorkload,
+  selectedPricing,
+  assumptions,
+  recommendations
+);
+
+// Apply existing optimizations only to traffic retained by the selected model.
+const selectedTrafficMultiplier =
+  routing.selectedModelTrafficShare.dividedBy(100);
+
+const scaledContributions: OptimizationContribution[] =
+  baseCostResult.contributions.map((contribution) => ({
+    ...contribution,
+    savings: contribution.savings.times(selectedTrafficMultiplier),
+  }));
+
+// Combine retained selected-model cost with routed alternative cost.
+const optimizedCost = Decimal.max(
+  new Decimal(0),
+  baseCostResult.optimizedCost
+    .times(selectedTrafficMultiplier)
+    .plus(routing.routedAlternativesMonthlyCost)
+);
+
+const monthlySavings = baseCostResult.baseline.totalCost.minus(
+  optimizedCost
+);
+
+const costResult: CostEngineResult = {
+  ...baseCostResult,
+  optimizedCost,
+  monthlySavings,
+  annualizedSavings: monthlySavings.times(12),
+  contributions: [
+    ...scaledContributions,
+    ...(routing.potentialMonthlySavings.greaterThan(0)
+      ? [
+          {
+            lever: "routing" as const,
+            savings: routing.potentialMonthlySavings,
+            explanation:
+              "Savings from routing eligible traffic to a cheaper alternative.",
+          },
+        ]
+      : []),
+  ],
+  assumptions: [
+    ...baseCostResult.assumptions,
+    `Effective routing share: ${routing.routingShare.toFixed(2)}%`,
+  ],
+};
+
+  // 5. Calculate potential savings using the cheapest alternative.
+  // These savings are informational and are not applied to optimizedCost.
+  const cheapestAlternative = recommendations[0];
+
+  let modelDowngrade: ModelDowngradeRecommendation | null = null;
+
+  if (cheapestAlternative) {
+    const potentialMonthlySavings = Decimal.max(
+      new Decimal(0),
+      costResult.baseline.totalCost.minus(
+        cheapestAlternative.estimatedMonthlyCost
+      )
+    );
+
+    if (potentialMonthlySavings.greaterThan(0)) {
+      modelDowngrade = {
+        ...cheapestAlternative,
+        potentialMonthlySavings,
+        potentialAnnualizedSavings: potentialMonthlySavings.times(12),
+      };
+    }
+  }
+
+  // 6. Return the complete estimation result.
   return {
     selectedModel: {
       modelId: selectedPricing.modelId,
@@ -493,5 +656,8 @@ export async function estimateWorkloadCost(
     },
     costResult,
     recommendations,
+    modelDowngrade,
+    routing,
   };
 }
+

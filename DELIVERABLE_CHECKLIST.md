@@ -36,7 +36,8 @@ Use this as the final submission audit. The assignment says missing items can ca
 
 - [x] Workload input: six providers, model catalogue, all required workload fields, multiple lines, LocalStorage persistence. **Note:** DeepSeek currently has two native API models; the other five providers have three each.
 - [x] Plain-English intake: Groq structured output, Zod validation, review/edit, missing-information feedback and manual fallback.
-- [ ] Cost engine: baseline, model downgrade, caching, batch, routing, committed-capacity assumption and no double-counting. **Note:** Baseline, caching, batch and committed-capacity calculations are implemented. Model downgrade savings and routing savings are not yet implemented. Caching and batch support have documented limitations.
+- [x] Cost engine: baseline, model downgrade, caching, batch, routing, committed-capacity assumption and no double-counting.
+  **Note:** All five cost-engine optimization components are implemented. Model downgrade savings remain informational, while routing savings are incorporated into optimized cost. Caching and batch support have documented limitations.
 - [x] Results: headline totals, per-workload breakdown, top-three recommendations, cost comparison and optimization savings visualizations.
 - [x] Lead capture: email and optional fields, Neon database, Resend transactional email, rate limits, maximum AI input length and $1/day estimated application-level Groq spend cap.
 - [x] Shareable URL: unique public ID, public report retrieval, PII exclusion, dynamic Open Graph image and social-sharing metadata. WhatsApp preview verified after deployment.

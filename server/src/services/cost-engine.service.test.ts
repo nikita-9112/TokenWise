@@ -1,10 +1,5 @@
 
-import { describe, it, expect } from "vitest";
-import { beforeEach } from "vitest";
-beforeEach(() => {
-  vi.resetAllMocks();
-});
-
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Decimal } from "decimal.js";
 
 import {
@@ -14,21 +9,19 @@ import {
   calculateCommittedCapacitySavings,
   calculateCostEngineResult,
   recommendModels,
-  estimateWorkloadCost
+  estimateWorkloadCost,
 } from "./cost-engine.service.js";
+
 import type {
   WorkloadInput,
   ModelPricing,
   OptimizationAssumptions,
 } from "../types/cost-engine.types.js";
+
 import type { ModelSuitabilityCandidate } from "./model-suitability.service.js";
-import { vi } from "vitest";
+
 import { getSuitableModels } from "./model-suitability.service.js";
 import { getModelPricing } from "./model-pricing.service.js";
-
-
-
-
 
 vi.mock("./model-suitability.service.js", () => ({
   getSuitableModels: vi.fn(),
@@ -38,8 +31,9 @@ vi.mock("./model-pricing.service.js", () => ({
   getModelPricing: vi.fn(),
 }));
 
-
-
+beforeEach(() => {
+  vi.resetAllMocks();
+});
 
 const workload: WorkloadInput = {
   requestsPerMonth: 10_000,
@@ -67,7 +61,9 @@ const cachingAssumptions: OptimizationAssumptions = {
 };
 
 
-
+// --------------------------------------------------
+// Baseline Calculation
+// --------------------------------------------------
 
 describe("Cost Engine - Baseline Calculation", () => {
   it("calculates input, output and total cost correctly", () => {
@@ -123,7 +119,9 @@ describe("Cost Engine - Baseline Calculation", () => {
   });
 });
 
-
+// --------------------------------------------------
+// Model Recommendations
+// --------------------------------------------------
 
 describe("Cost Engine - Model Recommendations", () => {
   it("returns the three lowest-cost alternatives", async () => {
@@ -323,7 +321,7 @@ describe("Cost Engine - Model Recommendations", () => {
         isExperimentallyValidated: false,
       },
     ];
-  
+
     const pricingRecords: ModelPricing[] = [
       {
         modelId: "frontier-model",
@@ -347,10 +345,10 @@ describe("Cost Engine - Model Recommendations", () => {
         outputPricePerMillion: new Decimal("0.5"),
       },
     ];
-  
+
     vi.mocked(getSuitableModels).mockResolvedValue(candidates);
     vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
-  
+
     const result = await recommendModels(
       {
         ...workload,
@@ -358,7 +356,7 @@ describe("Cost Engine - Model Recommendations", () => {
       },
       "current-model"
     );
-  
+
     expect(result).toHaveLength(1);
     expect(result[0].modelId).toBe("frontier-model");
     expect(result[0].provisionalQualityFit).toBe("frontier_candidate");
@@ -403,7 +401,7 @@ describe("Cost Engine - Model Recommendations", () => {
         isExperimentallyValidated: false,
       },
     ];
-  
+
     const pricingRecords: ModelPricing[] = candidates.map((candidate) => ({
       modelId: candidate.modelId,
       providerId: candidate.providerId,
@@ -411,10 +409,10 @@ describe("Cost Engine - Model Recommendations", () => {
       inputPricePerMillion: new Decimal("1"),
       outputPricePerMillion: new Decimal("1"),
     }));
-  
+
     vi.mocked(getSuitableModels).mockResolvedValue(candidates);
     vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
-  
+
     const result = await recommendModels(
       {
         ...workload,
@@ -422,7 +420,7 @@ describe("Cost Engine - Model Recommendations", () => {
       },
       "current-model"
     );
-  
+
     expect(result).toHaveLength(2);
     expect(result.map((model) => model.modelId)).toEqual([
       "frontier-model",
@@ -481,7 +479,7 @@ describe("Cost Engine - Model Recommendations", () => {
         isExperimentallyValidated: false,
       },
     ];
-  
+
     const pricingRecords: ModelPricing[] = candidates.map((candidate) => ({
       modelId: candidate.modelId,
       providerId: candidate.providerId,
@@ -489,10 +487,10 @@ describe("Cost Engine - Model Recommendations", () => {
       inputPricePerMillion: new Decimal("1"),
       outputPricePerMillion: new Decimal("1"),
     }));
-  
+
     vi.mocked(getSuitableModels).mockResolvedValue(candidates);
     vi.mocked(getModelPricing).mockResolvedValue(pricingRecords);
-  
+
     const result = await recommendModels(
       {
         ...workload,
@@ -500,20 +498,19 @@ describe("Cost Engine - Model Recommendations", () => {
       },
       "current-model"
     );
-  
+
     expect(result).toHaveLength(3);
     expect(result.map((model) => model.modelId)).toEqual([
       "frontier-model",
       "balanced-model",
       "cost-model",
     ]);
-
   });
-
 });
 
-
-// caching tests cases:
+// --------------------------------------------------
+// Prompt Caching
+// --------------------------------------------------
 
 describe("Cost Engine - Prompt Caching", () => {
   const cachingPricing: ModelPricing = {
@@ -529,9 +526,6 @@ describe("Cost Engine - Prompt Caching", () => {
       cachingAssumptions
     );
 
-    // 10M input tokens × 20% repeated prefix × 50% cache hits
-    // = 1M cached tokens.
-    // Savings = 1M × ($1 - $0.25) / 1M = $0.75.
     expect(result.toFixed(2)).toBe("0.75");
   });
 
@@ -591,16 +585,14 @@ describe("Cost Engine - Prompt Caching", () => {
       cachingPricing,
       cachingAssumptions
     );
-  
-    // Only 50% of input traffic remains eligible for caching.
-    // Expected savings = $0.75 × 50% = $0.375.
+
     expect(result.toFixed(3)).toBe("0.375");
   });
-
-
 });
 
-// Batch pricing test cases
+// --------------------------------------------------
+// Batch Pricing
+// --------------------------------------------------
 
 describe("Cost Engine - Batch Pricing", () => {
   const batchWorkload: WorkloadInput = {
@@ -622,9 +614,6 @@ describe("Cost Engine - Batch Pricing", () => {
       batchPricing
     );
 
-    // Input: 10M tokens × 50% × ($1 - $0.50) = $2.50
-    // Output: 3M tokens × 50% × ($2 - $1) = $1.50
-    // Total savings = $4.00
     expect(result.toFixed(2)).toBe("4.00");
   });
 
@@ -633,7 +622,7 @@ describe("Cost Engine - Batch Pricing", () => {
       { ...batchWorkload, batchEligibleShare: 0 },
       batchPricing
     );
-  
+
     expect(result.toFixed(2)).toBe("0.00");
   });
 
@@ -642,7 +631,7 @@ describe("Cost Engine - Batch Pricing", () => {
       batchWorkload,
       pricing
     );
-  
+
     expect(result.toFixed(2)).toBe("0.00");
   });
 
@@ -652,29 +641,30 @@ describe("Cost Engine - Batch Pricing", () => {
       batchInputPricePerMillion: new Decimal("1.50"),
       batchOutputPricePerMillion: new Decimal("3.00"),
     };
-  
+
     const result = calculateBatchPricingSavings(
       batchWorkload,
       expensiveBatchPricing
     );
-  
+
     expect(result.toFixed(2)).toBe("0.00");
   });
-
 
   it("rejects invalid workload input", () => {
     const invalidWorkload = {
       ...batchWorkload,
       batchEligibleShare: 150,
     } as WorkloadInput;
-  
+
     expect(() =>
       calculateBatchPricingSavings(invalidWorkload, batchPricing)
     ).toThrow("Invalid input for batch pricing calculation");
   });
 });
 
-// Committed capacity test cases
+// --------------------------------------------------
+// Committed Capacity
+// --------------------------------------------------
 
 describe("Cost Engine - Committed Capacity", () => {
   it("calculates committed-capacity savings correctly", () => {
@@ -692,7 +682,6 @@ describe("Cost Engine - Committed Capacity", () => {
       assumptions
     );
 
-    // $1,000 × 60% eligible spend × 20% discount = $120.
     expect(result.toFixed(2)).toBe("120.00");
   });
 
@@ -705,7 +694,7 @@ describe("Cost Engine - Committed Capacity", () => {
         committedCapacityDiscount: 20,
       }
     );
-  
+
     expect(result.toFixed(2)).toBe("0.00");
   });
 
@@ -718,7 +707,7 @@ describe("Cost Engine - Committed Capacity", () => {
         committedCapacityDiscount: 20,
       }
     );
-  
+
     expect(result.toFixed(2)).toBe("200.00");
   });
 
@@ -727,7 +716,7 @@ describe("Cost Engine - Committed Capacity", () => {
       ...cachingAssumptions,
       committedCapacityDiscount: 150,
     };
-  
+
     expect(() =>
       calculateCommittedCapacitySavings(
         new Decimal("1000"),
@@ -747,7 +736,7 @@ describe("Cost Engine - Committed Capacity", () => {
 
   it("calculates committed-capacity savings on remaining spend", () => {
     const remainingCost = new Decimal("700");
-  
+
     const result = calculateCommittedCapacitySavings(
       remainingCost,
       {
@@ -756,11 +745,14 @@ describe("Cost Engine - Committed Capacity", () => {
         committedCapacityDiscount: 20,
       }
     );
-  
-    // $700 × 60% × 20% = $84.
+
     expect(result.toFixed(2)).toBe("84.00");
   });
 });
+
+// --------------------------------------------------
+// Combined Calculation
+// --------------------------------------------------
 
 describe("Cost Engine - Combined Calculation", () => {
   it("calculates combined savings without double-counting", () => {
@@ -814,19 +806,19 @@ describe("Cost Engine - Combined Calculation", () => {
       batchInputPricePerMillion: undefined,
       batchOutputPricePerMillion: undefined,
     };
-  
+
     const assumptions: OptimizationAssumptions = {
       ...cachingAssumptions,
       cacheHitRate: 50,
       committedCapacityEligibleShare: 0,
     };
-  
+
     const result = calculateCostEngineResult(
       workload,
       testPricing,
       assumptions
     );
-  
+
     expect(result.optimizedCost.toFixed(2)).toBe("13.30");
     expect(result.monthlySavings.toFixed(2)).toBe("0.00");
     expect(result.contributions).toHaveLength(0);
@@ -839,26 +831,25 @@ describe("Cost Engine - Combined Calculation", () => {
       committedCapacityEligibleShare: 0,
       committedCapacityDiscount: 20,
     };
-  
+
     const result = calculateCostEngineResult(
       workload,
       pricing,
       assumptions
     );
-  
+
     expect(result.optimizedCost.toFixed(2)).toBe("13.30");
     expect(result.monthlySavings.toFixed(2)).toBe("0.00");
     expect(result.annualizedSavings.toFixed(2)).toBe("0.00");
     expect(result.contributions).toHaveLength(0);
   });
 
-
   it("rejects invalid optimization assumptions", () => {
     const invalidAssumptions = {
       ...cachingAssumptions,
       cacheHitRate: 150,
     };
-  
+
     expect(() =>
       calculateCostEngineResult(
         workload,
@@ -868,6 +859,10 @@ describe("Cost Engine - Combined Calculation", () => {
     ).toThrow("Invalid optimization assumptions");
   });
 });
+
+// --------------------------------------------------
+// Database Integration
+// --------------------------------------------------
 
 describe("Cost Engine - Database Integration", () => {
   it("estimates cost using selected model pricing from the database", async () => {
@@ -889,11 +884,12 @@ describe("Cost Engine - Database Integration", () => {
 
     expect(result.costResult.baseline.totalCost.toFixed(2)).toBe("13.30");
     expect(result.recommendations).toHaveLength(0);
+    expect(result.modelDowngrade).toBeNull();
   });
 
   it("rejects estimation when selected model has no applicable pricing", async () => {
     vi.mocked(getModelPricing).mockResolvedValueOnce([]);
-  
+
     await expect(
       estimateWorkloadCost(
         workload,
@@ -918,7 +914,7 @@ describe("Cost Engine - Database Integration", () => {
       evidenceUrl: "https://example.com/model",
       isExperimentallyValidated: false,
     };
-  
+
     const alternativePricing: ModelPricing = {
       modelId: "alternative-model",
       providerId: "openai",
@@ -926,22 +922,322 @@ describe("Cost Engine - Database Integration", () => {
       inputPricePerMillion: new Decimal("0.50"),
       outputPricePerMillion: new Decimal("1.00"),
     };
-  
+
     vi.mocked(getModelPricing)
       .mockResolvedValueOnce([pricing])
       .mockResolvedValueOnce([alternativePricing]);
-  
+
     vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
-  
+
     const result = await estimateWorkloadCost(
       workload,
       pricing.modelId,
       cachingAssumptions
     );
-  
+
     expect(result.recommendations).toHaveLength(1);
     expect(result.recommendations[0].modelId).toBe("alternative-model");
     expect(result.recommendations[0].suitabilityStatus).toBe("provisional");
     expect(result.recommendations[0].isExperimentallyValidated).toBe(false);
+
+    expect(
+      result.recommendations[0].inputPricePerMillion.toFixed(2)
+    ).toBe("0.50");
+
+    expect(
+      result.recommendations[0].outputPricePerMillion.toFixed(2)
+    ).toBe("1.00");
+
+    expect(result.modelDowngrade).not.toBeNull();
+    expect(result.modelDowngrade?.modelId).toBe("alternative-model");
+
+    // Selected model baseline = $13.30.
+    // Alternative model cost = $8.00.
+    // Potential monthly savings = $5.30.
+
+    expect(
+      result.modelDowngrade?.estimatedMonthlyCost.toFixed(2)
+    ).toBe("8.00");
+
+    expect(
+      result.modelDowngrade?.potentialMonthlySavings.toFixed(2)
+    ).toBe("5.30");
+
+    expect(
+      result.modelDowngrade?.potentialAnnualizedSavings.toFixed(2)
+    ).toBe("63.60");
+
+    // Potential savings must not silently change selected model costs.
+
+    expect(result.costResult.baseline.totalCost.toFixed(2)).toBe("13.30");
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("13.30");
+    expect(result.costResult.monthlySavings.toFixed(2)).toBe("0.00");
   });
+
+  it("does not recommend a downgrade when the alternative is more expensive", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "expensive-alternative",
+      providerId: "openai",
+      displayName: "Expensive Alternative",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    const alternativePricing: ModelPricing = {
+      modelId: "expensive-alternative",
+      providerId: "openai",
+      displayName: "Expensive Alternative",
+      inputPricePerMillion: new Decimal("2"),
+      outputPricePerMillion: new Decimal("3"),
+    };
+
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      cachingAssumptions
+    );
+
+    expect(result.recommendations).toHaveLength(1);
+    expect(result.modelDowngrade).toBeNull();
+
+    expect(result.costResult.baseline.totalCost.toFixed(2)).toBe("13.30");
+  });
+
+
+  it("calculates 40% traffic routing savings correctly", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    const alternativePricing: ModelPricing = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      inputPricePerMillion: new Decimal("0.50"),
+      outputPricePerMillion: new Decimal("1.00"),
+    };
+
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      { ...cachingAssumptions, routingShare: 40 }
+    );
+
+    expect(result.routing.routingShare.toFixed(2)).toBe("40.00");
+    expect(result.routing.selectedModelTrafficShare.toFixed(2)).toBe("60.00");
+
+    expect(result.routing.selectedModelMonthlyCost.toFixed(2)).toBe("7.98");
+    expect(result.routing.routedAlternativesMonthlyCost.toFixed(2)).toBe("3.20");
+    expect(result.routing.blendedMonthlyCost.toFixed(2)).toBe("11.18");
+
+    expect(result.routing.potentialMonthlySavings.toFixed(2)).toBe("2.12");
+    expect(result.routing.potentialAnnualizedSavings.toFixed(2)).toBe("25.44");
+
+    expect(result.routing.recommendations).toHaveLength(1);
+    expect(
+      result.routing.recommendations[0].routedTrafficShare.toFixed(2)
+    ).toBe("40.00");
+
+    expect(
+      result.routing.recommendations[0].estimatedRoutedMonthlyCost.toFixed(2)
+    ).toBe("3.20");
+
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("11.18");
+    expect(result.costResult.monthlySavings.toFixed(2)).toBe("2.12");
+
+    // Full-workload downgrade savings remain separate.
+    expect(result.modelDowngrade?.potentialMonthlySavings.toFixed(2)).toBe("5.30");
+  });
+
+  it("does not route traffic when routing share is zero", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    const alternativePricing: ModelPricing = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      inputPricePerMillion: new Decimal("0.50"),
+      outputPricePerMillion: new Decimal("1.00"),
+    };
+
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      { ...cachingAssumptions, routingShare: 0 }
+    );
+
+    expect(result.routing.routingShare.toFixed(2)).toBe("0.00");
+    expect(result.routing.selectedModelTrafficShare.toFixed(2)).toBe("100.00");
+    expect(result.routing.selectedModelMonthlyCost.toFixed(2)).toBe("13.30");
+    expect(result.routing.routedAlternativesMonthlyCost.toFixed(2)).toBe("0.00");
+    expect(result.routing.blendedMonthlyCost.toFixed(2)).toBe("13.30");
+    expect(result.routing.potentialMonthlySavings.toFixed(2)).toBe("0.00");
+    expect(result.routing.recommendations).toHaveLength(0);
+
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("13.30");
+  });
+
+  it("routes 100% traffic when a cheaper eligible alternative exists", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    const alternativePricing: ModelPricing = {
+      modelId: "alternative-model",
+      providerId: "openai",
+      displayName: "Alternative Model",
+      inputPricePerMillion: new Decimal("0.50"),
+      outputPricePerMillion: new Decimal("1.00"),
+    };
+
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      { ...cachingAssumptions, routingShare: 100 }
+    );
+
+    expect(result.routing.routingShare.toFixed(2)).toBe("100.00");
+    expect(result.routing.selectedModelTrafficShare.toFixed(2)).toBe("0.00");
+    expect(result.routing.selectedModelMonthlyCost.toFixed(2)).toBe("0.00");
+    expect(result.routing.routedAlternativesMonthlyCost.toFixed(2)).toBe("8.00");
+    expect(result.routing.blendedMonthlyCost.toFixed(2)).toBe("8.00");
+    expect(result.routing.potentialMonthlySavings.toFixed(2)).toBe("5.30");
+
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("8.00");
+    expect(result.costResult.monthlySavings.toFixed(2)).toBe("5.30");
+  });
+
+  it("does not route traffic to a more expensive alternative", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "expensive-alternative",
+      providerId: "openai",
+      displayName: "Expensive Alternative",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "balanced_candidate",
+      evidenceType: "official_documentation",
+      rationale: "Documented chat capabilities.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    const alternativePricing: ModelPricing = {
+      modelId: "expensive-alternative",
+      providerId: "openai",
+      displayName: "Expensive Alternative",
+      inputPricePerMillion: new Decimal("2"),
+      outputPricePerMillion: new Decimal("3"),
+    };
+
+    vi.mocked(getModelPricing)
+      .mockResolvedValueOnce([pricing])
+      .mockResolvedValueOnce([alternativePricing]);
+
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      { ...cachingAssumptions, routingShare: 40 }
+    );
+
+    expect(result.routing.routingShare.toFixed(2)).toBe("0.00");
+    expect(result.routing.selectedModelTrafficShare.toFixed(2)).toBe("100.00");
+    expect(result.routing.recommendations).toHaveLength(0);
+
+    expect(result.routing.blendedMonthlyCost.toFixed(2)).toBe("13.30");
+    expect(result.routing.potentialMonthlySavings.toFixed(2)).toBe("0.00");
+
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("13.30");
+    expect(result.modelDowngrade).toBeNull();
+  });
+
+  it("does not route traffic when no quality-eligible alternative exists", async () => {
+    const candidate: ModelSuitabilityCandidate = {
+      modelId: "unsupported-model",
+      providerId: "openai",
+      displayName: "Unsupported Model",
+      taskType: "chat",
+      suitabilityStatus: "provisional",
+      provisionalQualityFit: "insufficient_evidence",
+      evidenceType: "official_documentation",
+      rationale: "Insufficient evidence.",
+      evidenceUrl: "https://example.com/model",
+      isExperimentallyValidated: false,
+    };
+
+    vi.mocked(getModelPricing).mockResolvedValueOnce([pricing]);
+    vi.mocked(getSuitableModels).mockResolvedValue([candidate]);
+
+    const result = await estimateWorkloadCost(
+      workload,
+      pricing.modelId,
+      { ...cachingAssumptions, routingShare: 40 }
+    );
+
+    expect(result.recommendations).toHaveLength(0);
+    expect(result.routing.routingShare.toFixed(2)).toBe("0.00");
+    expect(result.routing.recommendations).toHaveLength(0);
+    expect(result.routing.blendedMonthlyCost.toFixed(2)).toBe("13.30");
+    expect(result.costResult.optimizedCost.toFixed(2)).toBe("13.30");
+  });
+
 });

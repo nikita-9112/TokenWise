@@ -1,5 +1,5 @@
 
-import {Decimal} from "decimal.js";
+import { Decimal } from "decimal.js";
 
 export type DecimalValue = InstanceType<typeof Decimal>;
 
@@ -96,13 +96,17 @@ export interface ModelRecommendation {
   inputCost: DecimalValue;
   outputCost: DecimalValue;
 
+  // Unit pricing used to calculate the alternative model's cost.
+  inputPricePerMillion: DecimalValue;
+  outputPricePerMillion: DecimalValue;
+
   suitabilityStatus: "provisional";
 
   provisionalQualityFit:
-  | "frontier_candidate"
-  | "balanced_candidate"
-  | "cost_efficient_candidate";
-  
+    | "frontier_candidate"
+    | "balanced_candidate"
+    | "cost_efficient_candidate";
+
   evidenceType:
     | "official_documentation"
     | "public_benchmark"
@@ -111,6 +115,13 @@ export interface ModelRecommendation {
   rationale: string;
   evidenceUrl: string;
   isExperimentallyValidated: false;
+}
+
+export interface ModelDowngradeRecommendation
+  extends ModelRecommendation {
+  // Savings are potential, not automatically applied to optimized cost.
+  potentialMonthlySavings: DecimalValue;
+  potentialAnnualizedSavings: DecimalValue;
 }
 
 export interface OptimizationAssumptions {
@@ -130,4 +141,47 @@ export interface DatabaseCostEstimationResult {
   costResult: CostEngineResult;
 
   recommendations: ModelRecommendation[];
+
+  modelDowngrade: ModelDowngradeRecommendation | null;
+
+  routing: RoutingResult ;
+}
+
+
+
+export interface RoutingRecommendation {
+  modelId: string;
+  providerId: string;
+  displayName: string;
+
+  routedTrafficShare: DecimalValue;
+  estimatedRoutedMonthlyCost: DecimalValue;
+
+  provisionalQualityFit:
+    | "frontier_candidate"
+    | "balanced_candidate"
+    | "cost_efficient_candidate";
+
+  evidenceType:
+    | "official_documentation"
+    | "public_benchmark"
+    | "community_feedback";
+
+  rationale: string;
+  evidenceUrl: string;
+  isExperimentallyValidated: false;
+}
+
+export interface RoutingResult {
+  routingShare: DecimalValue;
+  selectedModelTrafficShare: DecimalValue;
+
+  selectedModelMonthlyCost: DecimalValue;
+  routedAlternativesMonthlyCost: DecimalValue;
+
+  blendedMonthlyCost: DecimalValue;
+  potentialMonthlySavings: DecimalValue;
+  potentialAnnualizedSavings: DecimalValue;
+
+  recommendations: RoutingRecommendation[];
 }
