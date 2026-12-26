@@ -1,21 +1,22 @@
+
 # TokenWise — Decision Log
 
 Record important decisions here. Add a new entry when a decision is made or reversed; do not silently rewrite history.
 
 ## D-001 — Use a separate frontend and backend
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decision:** React frontend and Express backend in separate `client/` and `server/` folders.
 - **Reason:** Keeps UI separate from server-side secrets, validation, database access and deterministic calculations.
 - **Trade-off:** Two applications to configure and deploy.
 
 ## D-002 — Use TypeScript
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decision:** Use TypeScript for frontend and backend.
 - **Reason:** Assignment strongly prefers it; workload, pricing and result objects benefit from explicit types.
 - **Trade-off:** More initial setup and type definitions.
 
 ## D-003 — Use Neon PostgreSQL
-- **Status:** Proposed
+- **Status:** Accepted
 - **Decision:** Use Neon as managed PostgreSQL.
 - **Reason:** MVP requires relational report and lead storage; Express already provides the backend API, and login is not required.
 - **Trade-off:** We will manage backend APIs and validation ourselves. Supabase remains a viable alternative if integrated Auth/Storage becomes necessary.
@@ -38,17 +39,6 @@ Record important decisions here. Add a new entry when a decision is made or reve
 - **Reason:** Core product remains useful and resilient.
 - **Trade-off:** Both AI and manual paths need validation and testing.
 
-## Decision template
-
-### D-XXX — Short title
-- **Date:**
-- **Status:** Proposed / Accepted / Rejected / Superseded
-- **Context:**
-- **Decision:**
-- **Alternatives considered:**
-- **Reason:**
-- **Trade-offs / risks:**
-- **Follow-up:**
 
 ## D-007 — Enforce a daily Groq AI spending limit
 - **Date:** 24 December 2026
@@ -70,7 +60,7 @@ Record important decisions here. Add a new entry when a decision is made or reve
   - Keep manual workload entry available when the AI budget is exhausted.
   - Document the pricing source and verification date.
 
-  ## D-008 — Support retry for failed report emails
+## D-008 — Support retry for failed report emails
 - **Date:** 24 December 2026
 - **Status:** Accepted
 - **Context:** Lead details may be successfully stored in PostgreSQL even when transactional email delivery through Resend fails.
@@ -87,7 +77,7 @@ Record important decisions here. Add a new entry when a decision is made or reve
   - Resend only the email; never insert another lead during a retry.
   - Display appropriate success or failure feedback to the user.
 
-  ## D-009 — Use Resend for transactional email
+## D-009 — Use Resend for transactional email
 - **Date:** 24 December 2026
 - **Status:** Accepted
 - **Context:** TokenWise needs transactional emails to deliver shareable report links after lead submission.

@@ -199,12 +199,37 @@ Use the exact assignment format for all six days.
 - Complete the remaining documentation and assignment checklist.
 - Verify current provider pricing and external service limitations.
 - Prepare production deployment and perform final end-to-end testing.
-## Day 5 — YYYY-MM-DD
-**Hours worked:** 0  
-**Shipped today:**  
-**Learned:**  
-**Stuck on:**  
-**Tomorrow:**  
+
+
+
+## Day 5 — 2026-12-25
+
+**Hours worked:** 10 hrs
+
+**Shipped today:**
+- Implemented and deployed the shareable report link feature.
+- Completed public report URL routing for direct access to shared reports.
+- Implemented dynamic Open Graph image generation and social-sharing metadata.
+- Verified that shared report links display the correct preview on WhatsApp.
+- Completed production deployment and verified the deployed functionality.
+- Performed a Lighthouse audit:
+  - Performance: 94
+  - Accessibility: 91
+  - Best Practices: 100
+  - SEO: 82
+
+**Learned:**
+- How Open Graph metadata and preview images improve social sharing.
+- How to deploy and verify a full-stack application in production.
+- How to use Lighthouse to evaluate website quality.
+
+**Stuck on:**
+- No major blocker recorded.
+
+**Tomorrow:**
+- Continue reviewing and consolidating project documentation.
+- Update the remaining assignment deliverables.
+
 
 ## Day 6 — YYYY-MM-DD
 **Hours worked:** 0  
