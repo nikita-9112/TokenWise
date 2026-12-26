@@ -88,36 +88,42 @@ TokenWise/
 │
 ├── client/
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── ...
 │   ├── package.json
 │   └── vercel.json
 │
 ├── server/
+│   ├── migrations/
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   └── ...
-│   └── package.json
+│   ├── package.json
+│   └── .env.example
+│
+├── screenshots/
+│   ├── workload-input.png
+│   ├── cost-result.png
+│   └── model-recommendations.png
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 │
 ├── ARCHITECTURE.md
 ├── BUILD_LOG.md
+├── COST_ENGINE_SPEC.md
+├── DATABASE_SCHEMA.md
 ├── DECISION_LOG.md
 ├── DELIVERABLE_CHECKLIST.md
 ├── MODEL_TIERS.md
-├── MVP_SCOPE.md
-├── PRICING_SOURCES.md
+├── Model-catalogue-pricing.md
 ├── PRODUCT_SPEC.md
 ├── PROMPTS.md
 ├── RETRO.md
+├── TECH_STACK.md
 ├── TESTS.md
 └── README.md
 ```
+## Engineering Decisions
+
+The five key engineering decisions, along with their rationale and trade-offs, are documented in [DECISION_LOG.md](DECISION_LOG.md).
 
 ---
 
@@ -133,8 +139,9 @@ TokenWise/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/nikita-9112/TokenWise.git
 cd TokenWise
+
 ```
 
 ### 2. Set up the backend
@@ -181,35 +188,55 @@ http://localhost:5173
 
 ---
 
+## Screenshots
+
+### Workload Input
+![TokenWise Workload Input](screenshots/workload-input.png)
+
+### Cost Estimation Results
+![TokenWise Cost Results](screenshots/cost-results.png)
+
+### Model Recommendations
+![TokenWise Model Recommendations](screenshots/model-recommendations.png)
+
 ## Environment Variables
 
 ### Backend
 
-Create `server/.env` with the following variables:
+Create `server/.env` using `server/.env.example` as a reference.
 
 | Variable | Description |
 |---|---|
-| `PORT` | Backend server port |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `GROQ_API_KEY` | Groq API key |
-| `GROQ_MODEL` | AI model used for workload intake |
-| `RESEND_API_KEY` | Resend API key |
-| `RESEND_FROM_EMAIL` | Sender email address |
-| `FRONTEND_URL` | Frontend origin allowed by CORS |
+| `PORT` | Backend server port (default: 5000) |
+| `DATABASE_URL` | Neon PostgreSQL pooled connection string |
+| `GROQ_API_KEY` | API key for Groq AI workload intake |
+| `GROQ_MODEL` | Groq model used for structured workload extraction |
+| `RESEND_API_KEY` | API key for transactional emails |
+| `RESEND_FROM_EMAIL` | Sender email address configured in Resend |
+| `FRONTEND_URL` | Deployed or local frontend URL used for CORS configuration |
 
 ### Frontend
 
-Configure the frontend API base URL using the environment variable expected by the client configuration.
+Create `client/.env` and configure:
 
-**Important:** Never commit actual API keys, database credentials, or other secrets to GitHub.
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE_URL` | Backend API base URL (local or deployed) |
 
+Example:
+
+Example:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000
+```
 ---
 
 ## Testing
 
 TokenWise uses Vitest for automated backend testing.
 
-The backend test suite currently contains **62 passing tests** covering:
+The backend test suite currently contains **68 passing tests** covering:
 
 - Cost engine calculations
 - Groq budget management
@@ -259,6 +286,8 @@ Latest recorded Lighthouse audit:
 | Cumulative Layout Shift | 0 |
 | Speed Index | 3.1 s |
 
+The following scores are from the latest recorded Lighthouse audit.
+Mobile-specific scores have not been separately verified.
 ---
 
 ## Documentation
@@ -275,8 +304,7 @@ Detailed project documentation:
 - [Decision Log](DECISION_LOG.md)
 - [Build Log](BUILD_LOG.md)
 - [Assignment Deliverable Checklist](DELIVERABLE_CHECKLIST.md)
-- [Pricing Sources](PRICING_SOURCES.md)
-- [Model Tiers](MODEL_TIERS.md)
+- [Model Catalogue & Pricing Documentation](Model-catalogue-pricing.md)
 - [AI Prompts](PROMPTS.md)
 - [Testing Documentation](TESTS.md)
 - [Retrospective](RETRO.md)

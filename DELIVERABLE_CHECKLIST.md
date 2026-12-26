@@ -18,7 +18,7 @@ Use this as the final submission audit. The assignment says missing items can ca
 - [ ] `BUILD_LOG.md` — six dated entries, exact required format. Day 1–5 recorded; Day 6 pending.
 - [ ] `RETRO.md` — all five questions, 150–400 words each
 - [x] `TESTS.md` — all automated tests, file names, coverage and run command; minimum 8 tests
-- [ ] `.github/workflows/ci.yml` — lint, type-check and tests on every push to `main`; latest commit green
+- [x] .github/workflows/ci.yml — lint, type-check and tests on every push to main; latest commit green
 - [x] `MODEL_CATALOGUE.md` — consolidated model-tier and pricing documentation, including official pricing sources, checked dates, quality tiers per task type, evidence and judgment notes
 - [x] `PROMPTS.md` — full prompts, output schema, rationale and failed experiments
 
