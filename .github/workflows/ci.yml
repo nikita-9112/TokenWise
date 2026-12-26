@@ -63,5 +63,10 @@ jobs:
       - name: Type-check backend
         run: npm run build
 
-      - name: Run backend tests
+            - name: Run backend tests
         run: npm test
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/tokenwise_test
+          GROQ_API_KEY: test-groq-api-key
+          RESEND_API_KEY: test-resend-api-key
+          FRONTEND_URL: http://localhost:5173
