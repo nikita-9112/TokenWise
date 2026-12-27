@@ -5,6 +5,7 @@
 It helps users estimate their current LLM API spending, compare models across multiple AI providers, identify cost-saving alternatives, and understand potential savings without compromising their workload requirements.
 
 **Live Application:** https://token-wise-one.vercel.app/
+**Video Link:** https://drive.google.com/file/d/1E0UNySy4et7NdM8-UfgyW4rLbvFnIvhr/view?usp=drive_link
 
 ---
 
