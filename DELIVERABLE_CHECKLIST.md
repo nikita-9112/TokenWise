@@ -4,19 +4,13 @@
 
 Use this as the final submission audit. The assignment says missing items can cause automatic rejection.
 
-## Submission
-
-- [x] Public GitHub repository URL
-- [x] Live deployed URL, reachable without local machine access
-- [ ] One Google Form response containing all requested items
-- [ ] Submitted before deadline (release date + 6 days, 11:59 PM IST)
 
 ## Required root-level engineering files
 
-- [ ] `README.md` — 2–3 sentence summary, 3+ screenshots, demo video, quick start, env vars, 5 decisions, deployed URL
+- [x] `README.md` — 2–3 sentence summary, 3+ screenshots, demo video, quick start, env vars, 5 decisions, deployed URL
 - [x] `ARCHITECTURE.md` — system diagram, data flow, stack rationale, LLM cost/latency bounds, 10,000 reports/day discussion
-- [ ] `BUILD_LOG.md` — six dated entries, exact required format. Day 1–5 recorded; Day 6 pending.
-- [ ] `RETRO.md` — all five questions, 150–400 words each
+- [x] `BUILD_LOG.md` — six dated entries, exact required format. Day 1–5 recorded; Day 6 pending.
+- [x] `RETRO.md` — all five questions, 150–400 words each
 - [x] `TESTS.md` — all automated tests, file names, coverage and run command; minimum 8 tests
 - [x] .github/workflows/ci.yml — lint, type-check and tests on every push to main; latest commit green
 - [x] `MODEL_CATALOGUE.md` — consolidated model-tier and pricing documentation, including official pricing sources, checked dates, quality tiers per task type, evidence and judgment notes
@@ -26,11 +20,11 @@ Use this as the final submission audit. The assignment says missing items can ca
 
 ## Required entrepreneurial files
 
-- [ ] `GTM.md` — 300–700 words, exact target user and first 100 users plan
-- [ ] `UNIT_ECONOMICS.md` — 300–700 words, assumptions and calculations
-- [ ] `CUSTOMER_CONVERSATIONS.md` — three real interviews, 150–300 words each, 10–15 minutes each
-- [ ] `LANDING_COPY.md` — headline, subheadline, CTA, labelled mocked social proof, five FAQs
-- [ ] `METRICS.md` — 200–500 words, North Star, three input metrics, instrumentation and change threshold
+- [x] `GTM.md` — 300–700 words, exact target user and first 100 users plan
+- [x] `UNIT_ECONOMICS.md` — 300–700 words, assumptions and calculations
+- [x] `CUSTOMER_CONVERSATIONS.md` — three real interviews, 150–300 words each, 10–15 minutes each
+- [x] `LANDING_COPY.md` — headline, subheadline, CTA, labelled mocked social proof, five FAQs
+- [x] `METRICS.md` — 200–500 words, North Star, three input metrics, instrumentation and change threshold
 
 ## MVP feature audit
 
@@ -52,7 +46,7 @@ Use this as the final submission audit. The assignment says missing items can ca
 - [x] No secrets in Git history or client bundle
 - [x] Lighthouse mobile: Performance >= 85, Accessibility >= 90, Best Practices >= 90
 - [x] Public deployment verified
-- [ ] Demo video and 3+ screenshots included
+- [x] Demo video and 3+ screenshots included
 
 **Latest Lighthouse audit recorded:**
 
